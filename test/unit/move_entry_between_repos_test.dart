@@ -76,8 +76,8 @@ void main() {
   });
 
   test('Move file to other repo', () async {
-    final expectedFile1 = <DirectoryEntry>[
-      DirectoryEntry(name: 'file1.txt', entryType: EntryType.file),
+    final expectedFile1 = <(String, EntryType)>[
+      ('file1.txt', EntryType.file),
     ];
 
     // Create file to move
@@ -144,7 +144,7 @@ void main() {
     expect(
       originContentsPost,
       dirEntryComparator([
-        DirectoryEntry(name: 'file1.txt', entryType: EntryType.file),
+        ('file1.txt', EntryType.file),
       ]),
     );
 
@@ -154,8 +154,8 @@ void main() {
   });
 
   test('Move empty folder to other repo', () async {
-    final expectedFolder1 = <DirectoryEntry>[
-      DirectoryEntry(name: 'folder1', entryType: EntryType.directory),
+    final expectedFolder1 = <(String, EntryType)>[
+      ('folder1', EntryType.directory),
     ];
 
     // Create empty folder to move
@@ -190,7 +190,7 @@ void main() {
 
   test('Move folder with one file to other repo', () async {
     final expectedFile1 = [
-      DirectoryEntry(name: 'file1.txt', entryType: EntryType.file),
+      ('file1.txt', EntryType.file),
     ];
     // Create folder with one file to move
     {
@@ -225,7 +225,7 @@ void main() {
       expect(originContentsPost, hasLength(0));
 
       final expectedFolder1 = [
-        DirectoryEntry(name: 'folder1', entryType: EntryType.directory),
+        ('folder1', EntryType.directory),
       ];
       expect(otherContents, hasLength(1));
       expect(otherContents, dirEntryComparator(expectedFolder1));
@@ -270,11 +270,12 @@ void main() {
   // });
 }
 
-Matcher dirEntryComparator(Iterable<DirectoryEntry> expected) =>
+// Compares only the names and types of the entries, given as `(name, type)`.
+Matcher dirEntryComparator(Iterable<(String, EntryType)> expected) =>
     pairwiseCompare(
       expected,
-      (DirectoryEntry e0, DirectoryEntry? e1) =>
-          e0.entryType == e1?.entryType && e0.name == e1?.name,
+      ((String, EntryType) e0, DirectoryEntry? e1) =>
+          e0.$2 == e1?.entryType && e0.$1 == e1?.name,
       'Check for same DirEntry',
     );
 

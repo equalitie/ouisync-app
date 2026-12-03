@@ -45,9 +45,9 @@ void main() {
       final rootContents = await repo.readDirectory('/');
       expect(rootContents, hasLength(2));
 
-      final expectedRoot = <DirectoryEntry>[
-        DirectoryEntry(name: 'file1.txt', entryType: EntryType.file),
-        DirectoryEntry(name: 'folder1', entryType: EntryType.directory),
+      final expectedRoot = <(String, EntryType)>[
+        ('file1.txt', EntryType.file),
+        ('folder1', EntryType.directory),
       ];
       expect(rootContents, dirEntryComparator(expectedRoot));
     }
@@ -62,8 +62,8 @@ void main() {
       final folder1Contents = await repo.readDirectory('/folder1');
       expect(folder1Contents, hasLength(1));
 
-      final expectedFolder1Contents = <DirectoryEntry>[
-        DirectoryEntry(name: 'file1.txt', entryType: EntryType.file),
+      final expectedFolder1Contents = <(String, EntryType)>[
+        ('file1.txt', EntryType.file),
       ];
       expect(folder1Contents, dirEntryComparator(expectedFolder1Contents));
     }
@@ -78,9 +78,9 @@ void main() {
       final rootContents = await repo.readDirectory('/');
       expect(rootContents, hasLength(2));
 
-      final expectedRoot = <DirectoryEntry>[
-        DirectoryEntry(name: 'folder1', entryType: EntryType.directory),
-        DirectoryEntry(name: 'folder2', entryType: EntryType.directory),
+      final expectedRoot = <(String, EntryType)>[
+        ('folder1', EntryType.directory),
+        ('folder2', EntryType.directory),
       ];
       expect(rootContents, dirEntryComparator(expectedRoot));
     }
@@ -95,8 +95,8 @@ void main() {
       final folder1Contents = await repo.readDirectory('/folder1');
       expect(folder1Contents, hasLength(1));
 
-      final expectedFolder1Contents = <DirectoryEntry>[
-        DirectoryEntry(name: 'folder2', entryType: EntryType.directory),
+      final expectedFolder1Contents = <(String, EntryType)>[
+        ('folder2', EntryType.directory),
       ];
       expect(folder1Contents, dirEntryComparator(expectedFolder1Contents));
     }
@@ -118,14 +118,14 @@ void main() {
       final folder2Contents = await repo.readDirectory('/folder2');
       expect(folder2Contents, hasLength(1));
 
-      final expectedRoot = <DirectoryEntry>[
-        DirectoryEntry(name: 'folder1', entryType: EntryType.directory),
-        DirectoryEntry(name: 'folder2', entryType: EntryType.directory),
+      final expectedRoot = <(String, EntryType)>[
+        ('folder1', EntryType.directory),
+        ('folder2', EntryType.directory),
       ];
       expect(rootContents, dirEntryComparator(expectedRoot));
 
-      final expectedFolder2 = <DirectoryEntry>[
-        DirectoryEntry(name: 'file1.txt', entryType: EntryType.file),
+      final expectedFolder2 = <(String, EntryType)>[
+        ('file1.txt', EntryType.file),
       ];
       expect(folder2Contents, dirEntryComparator(expectedFolder2));
     }
@@ -141,26 +141,27 @@ void main() {
       final folder1Contents = await repo.readDirectory('/folder1');
       expect(folder1Contents, hasLength(1));
 
-      final expectedFolder1Contents = <DirectoryEntry>[
-        DirectoryEntry(name: 'folder2', entryType: EntryType.directory),
+      final expectedFolder1Contents = <(String, EntryType)>[
+        ('folder2', EntryType.directory),
       ];
       expect(folder1Contents, dirEntryComparator(expectedFolder1Contents));
 
       final folder2Contents = await repo.readDirectory('/folder1/folder2');
       expect(folder2Contents, hasLength(1));
 
-      final expectedFolder2 = <DirectoryEntry>[
-        DirectoryEntry(name: 'file1.txt', entryType: EntryType.file),
+      final expectedFolder2 = <(String, EntryType)>[
+        ('file1.txt', EntryType.file),
       ];
       expect(folder2Contents, dirEntryComparator(expectedFolder2));
     }
   });
 }
 
-Matcher dirEntryComparator(Iterable<DirectoryEntry> expected) =>
+// Compares only the names and types of the entries, given as `(name, type)`.
+Matcher dirEntryComparator(Iterable<(String, EntryType)> expected) =>
     pairwiseCompare(
       expected,
-      (DirectoryEntry e0, DirectoryEntry? e1) =>
-          e0.entryType == e1?.entryType && e0.name == e1?.name,
+      ((String, EntryType) e0, DirectoryEntry? e1) =>
+          e0.$2 == e1?.entryType && e0.$1 == e1?.name,
       'Check for same DirectoryEntry',
     );
