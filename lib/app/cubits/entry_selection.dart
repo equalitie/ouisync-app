@@ -194,7 +194,6 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
     }
 
     final libraryRootSymbol = repo_path.separator();
-    final deviceRootSymbol = p.separator;
 
     String devicePath = destinationPaths.destinationPath;
 
@@ -204,8 +203,12 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
             ? EntryType.directory
             : EntryType.file;
 
-        final path = entry.path.replaceAll(libraryRootSymbol, deviceRootSymbol);
-        final destinationPath = p.join(devicePath, path);
+        // Library paths are absolute (e.g. `/dir/file.txt`), so they need to be
+        // made relative before joining, otherwise `p.join` discards `devicePath`.
+        final pathParts = repo_path
+            .split(entry.path)
+            .where((part) => part != libraryRootSymbol);
+        final destinationPath = p.joinAll([devicePath, ...pathParts]);
         if (type == EntryType.directory) {
           await io.Directory(destinationPath).create(recursive: true);
 
