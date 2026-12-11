@@ -36,4 +36,8 @@ extension type const RepoPath._(String _value) implements Object {
 
   /// Appends a relative path (typically a single entry name) to this path.
   RepoPath join(String relative) => RepoPath(_context.join(_value, relative));
+
+  /// Path of this entry on the device when the repository's root is at [root]
+  /// (e.g. its mount point or a download folder), using the platform separator.
+  String devicePathRelativeTo(String root) => p.joinAll([root, ...segments]);
 }
