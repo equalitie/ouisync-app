@@ -9,8 +9,9 @@ import 'package:path/path.dart' as p;
 import '../../generated/l10n.dart';
 import '../models/models.dart' show DirectoryEntry, FileEntry, FileSystemEntry;
 import '../utils/stage.dart';
-import '../utils/repo_path.dart' as repo_path;
-import '../utils/utils.dart' show AppLogger, CopyEntry, FileIO, MoveEntry;
+import '../utils/repo_path.dart';
+import '../utils/utils.dart'
+    show AppLogger, CopyEntry, FileIO, MoveEntry, None, Option;
 import '../widgets/widgets.dart' show SelectionStatus;
 import 'cubits.dart' show CubitActions, RepoCubit;
 
@@ -19,27 +20,27 @@ class EntrySelectionState extends Equatable {
     this.originRepoInfoHash = '',
     this.status = SelectionStatus.off,
     this.selectedEntries = const <FileSystemEntry>[],
-    this.singleEntry = const DirectoryEntry(path: ''),
+    this.singleEntry,
     this.updating = false,
   });
 
   final String originRepoInfoHash;
   final SelectionStatus status;
   final List<FileSystemEntry> selectedEntries;
-  final FileSystemEntry singleEntry;
+  final FileSystemEntry? singleEntry;
   final bool updating;
 
   EntrySelectionState copyWith({
     String? originRepoInfoHash,
     SelectionStatus? selectionStatus,
     List<FileSystemEntry>? selectedEntries,
-    FileSystemEntry? singleEntry,
+    Option<FileSystemEntry>? singleEntry,
     bool? updating,
   }) => EntrySelectionState(
     originRepoInfoHash: originRepoInfoHash ?? this.originRepoInfoHash,
     status: selectionStatus ?? status,
     selectedEntries: selectedEntries ?? this.selectedEntries,
-    singleEntry: singleEntry ?? this.singleEntry,
+    singleEntry: singleEntry != null ? singleEntry.value : this.singleEntry,
     updating: updating ?? false,
   );
 
@@ -52,16 +53,18 @@ class EntrySelectionState extends Equatable {
     updating,
   ];
 
-  String get selectionOriginPath => singleEntry.path.isNotEmpty
-      ? p.dirname(singleEntry.path)
+  RepoPath? get selectionOriginPath => singleEntry != null
+      ? singleEntry!.path.parent
       : selectedEntries.isNotEmpty
-      ? p.dirname(selectedEntries.first.path)
-      : '';
+      ? selectedEntries.first.path.parent
+      : null;
 
-  bool isSelectable(String currentRepoInfoHash, String path) {
+  bool isSelectable(String currentRepoInfoHash, RepoPath path) {
+    final originPath = selectionOriginPath;
+
     if (status == SelectionStatus.off ||
         originRepoInfoHash != currentRepoInfoHash ||
-        (selectionOriginPath.isNotEmpty && selectionOriginPath != path)) {
+        (originPath != null && originPath != path)) {
       return false;
     }
 
@@ -71,7 +74,7 @@ class EntrySelectionState extends Equatable {
   bool isEntrySelected(String repoInfoHash, FileSystemEntry entry) {
     if (originRepoInfoHash != repoInfoHash) return false;
 
-    if (singleEntry != DirectoryEntry(path: '')) {
+    if (singleEntry != null) {
       return singleEntry == entry;
     }
 
@@ -85,7 +88,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
   EntrySelectionCubit() : super(const EntrySelectionState());
 
   RepoCubit? _originRepoCubit;
-  String _originPath = '';
+  RepoPath? _originPath;
 
   String get _originRepoInfoHash => _originRepoCubit?.state.infoHash ?? '';
 
@@ -100,7 +103,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
 
   Future<void> startSelectionForRepo(
     RepoCubit originRepoCubit,
-    String currentPath, [
+    RepoPath currentPath, [
     bool isSingleSelection = false,
     FileSystemEntry? singleEntry,
   ]) async {
@@ -115,14 +118,14 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
         originRepoInfoHash: _originRepoInfoHash,
         selectionStatus: SelectionStatus.on,
         selectedEntries: _entries,
-        singleEntry: _singleEntry,
+        singleEntry: Option.from(_singleEntry),
       ),
     );
   }
 
   Future<void> endSelection() async {
     _originRepoCubit = null;
-    _originPath = '';
+    _originPath = null;
 
     _isSingleSelection = false;
     _singleEntry = null;
@@ -133,7 +136,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
       state.copyWith(
         selectionStatus: SelectionStatus.off,
         selectedEntries: <FileSystemEntry>[],
-        singleEntry: const DirectoryEntry(path: ''),
+        singleEntry: None(),
       ),
     );
   }
@@ -144,7 +147,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
       return;
     }
 
-    if (p.dirname(entry.path) != _originPath) {
+    if (entry.path.parent != _originPath) {
       emitUnlessClosed(state);
       return;
     }
@@ -193,8 +196,6 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
       return false;
     }
 
-    final libraryRootSymbol = repo_path.separator();
-
     String devicePath = destinationPaths.destinationPath;
 
     try {
@@ -203,12 +204,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
             ? EntryType.directory
             : EntryType.file;
 
-        // Library paths are absolute (e.g. `/dir/file.txt`), so they need to be
-        // made relative before joining, otherwise `p.join` discards `devicePath`.
-        final pathParts = repo_path
-            .split(entry.path)
-            .where((part) => part != libraryRootSymbol);
-        final destinationPath = p.joinAll([devicePath, ...pathParts]);
+        final destinationPath = p.joinAll([devicePath, ...entry.path.segments]);
         if (type == EntryType.directory) {
           await io.Directory(destinationPath).create(recursive: true);
 
@@ -230,7 +226,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
 
   Future<bool> copyEntriesTo({
     required RepoCubit destinationRepoCubit,
-    required String destinationPath,
+    required RepoPath destinationPath,
     required Stage stage,
   }) async => _moveOrCopySelectedEntries(
     action: EntrySelectionActions.copy,
@@ -241,7 +237,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
 
   Future<bool> moveEntriesTo({
     required RepoCubit destinationRepoCubit,
-    required String destinationPath,
+    required RepoPath destinationPath,
     required Stage stage,
   }) async => _moveOrCopySelectedEntries(
     action: EntrySelectionActions.move,
@@ -253,7 +249,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
   Future<bool> _moveOrCopySelectedEntries({
     required EntrySelectionActions action,
     required RepoCubit destinationRepoCubit,
-    required String destinationPath,
+    required RepoPath destinationPath,
     required Stage stage,
   }) async {
     final destinationRepoInfoHash = await destinationRepoCubit.infoHash;
@@ -265,7 +261,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
     sortedEntries.sort((a, b) {
       if (a is DirectoryEntry && b is FileEntry) return -1;
       if (a is FileEntry && b is DirectoryEntry) return 1;
-      return a.path.compareTo(b.path);
+      return a.path.asString().compareTo(b.path.asString());
     });
 
     for (var entry in sortedEntries) {
@@ -286,7 +282,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
   Future<void> _copy({
     required RepoCubit originRepoCubit,
     required RepoCubit? toRepoCubit,
-    required String destinationPath,
+    required RepoPath destinationPath,
     required FileSystemEntry entry,
     required Stage stage,
   }) async => CopyEntry(
@@ -299,7 +295,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
   Future<void> _move({
     required RepoCubit originRepoCubit,
     required RepoCubit? toRepoCubit,
-    required String destinationPath,
+    required RepoPath destinationPath,
     required FileSystemEntry entry,
     required Stage stage,
   }) async => MoveEntry(
@@ -341,7 +337,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
 
   ({bool destinationOk, String errorMessage}) validateDestination(
     RepoCubit destinationRepoCubit,
-    String destinationPath,
+    RepoPath destinationPath,
   ) {
     if (destinationRepoCubit.state.infoHash != _originRepoInfoHash) {
       return (destinationOk: true, errorMessage: '');
@@ -349,11 +345,6 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
 
     if (_entries.isEmpty) {
       return (destinationOk: false, errorMessage: '');
-    }
-
-    if (destinationPath.isEmpty) {
-      final errorMessage = 'The destination path is empty';
-      return (destinationOk: false, errorMessage: errorMessage);
     }
 
     if (destinationPath == _originPath) {

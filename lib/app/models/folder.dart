@@ -3,24 +3,23 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 
 import '../cubits/cubits.dart' show RepoCubit, SortBy, SortDirection;
-import '../utils/repo_path.dart' as repo_path;
-import '../utils/utils.dart' show Strings;
+import '../utils/repo_path.dart';
 
 class FolderState extends Equatable {
-  final String path;
+  final RepoPath path;
   final List<FileSystemEntry> content;
   final SortBy sortBy;
   final SortDirection sortDirection;
 
   const FolderState({
-    this.path = Strings.root,
+    this.path = RepoPath.root,
     this.content = const [],
     this.sortBy = SortBy.name,
     this.sortDirection = SortDirection.asc,
   });
 
-  bool get isRoot => path == Strings.root;
-  String get parent => repo_path.dirname(path);
+  bool get isRoot => path.isRoot;
+  RepoPath get parent => path.parent;
 
   @override
   List<Object?> get props => [path, content, sortBy, sortDirection];
@@ -29,9 +28,9 @@ class FolderState extends Equatable {
 sealed class FileSystemEntry extends Equatable {
   const FileSystemEntry({required this.path});
 
-  final String path;
+  final RepoPath path;
 
-  String get name => repo_path.basename(path);
+  String get name => path.name;
 }
 
 class FileEntry extends FileSystemEntry {
@@ -65,7 +64,7 @@ class Folder {
     repo.updateNavigation();
   }
 
-  void goTo(String path) {
+  void goTo(RepoPath path) {
     if (path != state.path) {
       state = FolderState(path: path);
       repo.updateNavigation();

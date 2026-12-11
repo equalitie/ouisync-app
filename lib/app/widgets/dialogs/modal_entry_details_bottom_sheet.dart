@@ -2,7 +2,6 @@ import 'dart:io' as io;
 
 import 'package:flutter/material.dart';
 import 'package:ouisync/ouisync.dart' show AccessMode;
-import 'package:path/path.dart' as p;
 
 import '../../../generated/l10n.dart';
 import '../../cubits/cubits.dart' show BottomSheetType, RepoCubit;
@@ -14,7 +13,6 @@ import '../../utils/dirs.dart';
 import '../../utils/entry_ops.dart' show shareFile;
 import '../../utils/log.dart';
 import '../../utils/stage.dart';
-import '../../utils/repo_path.dart' as repo_path;
 import '../../utils/strings.dart';
 import '../../utils/utils.dart'
     show
@@ -104,7 +102,7 @@ class _EntryDetailsState extends State<EntryDetails> with AppLogger {
             EntryInfoTable(
               entryInfo: {
                 S.current.labelName: widget.entry.name,
-                S.current.labelLocation: p.dirname(widget.entry.path),
+                S.current.labelLocation: widget.entry.path.parent.asString(),
                 if (isFile)
                   S.current.labelSize: formatSize(
                     (widget.entry as FileEntry).size ?? 0,
@@ -208,8 +206,7 @@ extension on _EntryDetailsState {
 
     await widget.stage.maybePop();
 
-    final parent = p.dirname(entry.path);
-    final newEntryPath = repo_path.join(parent, newName);
+    final newEntryPath = entry.path.parent.join(newName);
 
     await widget.repoCubit.moveEntry(
       source: entry.path,
@@ -229,10 +226,10 @@ extension on _EntryDetailsState {
           context: context,
           barrierDismissible: false,
           builder: (BuildContext context) {
-            final parent = p.dirname(entry.path);
-            final oldName = p.basename(entry.path);
+            final parent = entry.path.parent;
+            final oldName = entry.name;
             final originalExtension = entry is FileEntry
-                ? p.extension(entry.path)
+                ? entry.path.extension
                 : '';
 
             return ActionsDialog(
@@ -308,7 +305,7 @@ extension on _EntryDetailsState {
       await widget.stage.maybePop(deleteEntryOk);
       widget.stage.showSnackBar(
         isFile
-            ? S.current.messageFileDeleted(repo_path.basename(path))
+            ? S.current.messageFileDeleted(path.name)
             : S.current.messageFolderDeleted(entry.name),
       );
     }
@@ -341,7 +338,7 @@ class _DeleteEntryDialog extends StatelessWidget {
         : S.current.messageConfirmNotEmptyFolderDeletion;
 
     final fileParentPath = entry is FileEntry
-        ? repo_path.dirname(entry.path)
+        ? entry.path.parent.asString()
         : '';
 
     final title = entry is FileEntry
@@ -356,7 +353,7 @@ class _DeleteEntryDialog extends StatelessWidget {
             Text(validationMessage),
           ]
         : [
-            Text(entry.path, style: bodyStyle),
+            Text(entry.path.asString(), style: bodyStyle),
             Dimensions.spacingVerticalDouble,
             Text(validationMessage),
           ];

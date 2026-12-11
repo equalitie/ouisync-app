@@ -3,6 +3,7 @@ import 'package:ouisync/ouisync.dart' as oui;
 
 import '../../../generated/l10n.dart';
 import '../../cubits/repo.dart';
+import '../../utils/repo_path.dart';
 import '../../utils/utils.dart';
 
 class NoContentsState extends StatelessWidget {
@@ -14,7 +15,7 @@ class NoContentsState extends StatelessWidget {
 
   final TextDirection directionality;
   final RepoCubit repository;
-  final String path;
+  final RepoPath path;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +43,7 @@ class NoContentsState extends StatelessWidget {
               Align(
                 alignment: AlignmentDirectional.center,
                 child: Fields.inPageMainMessage(
-                  path.isEmpty
+                  path.isRoot
                       ? S.current.messageEmptyRepo
                       : S.current.messageEmptyFolder,
                   style: context.theme.appTextStyle.bodyLarge,

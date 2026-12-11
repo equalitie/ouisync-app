@@ -8,14 +8,14 @@ import 'package:ouisync_app/generated/l10n.dart';
 import 'package:stream_transform/stream_transform.dart';
 
 import '../models/models.dart';
-import '../utils/repo_path.dart' as repo_path;
+import '../utils/repo_path.dart';
 import '../utils/utils.dart';
 import 'cubits.dart';
 
 class RepoState extends Equatable {
   final bool isLoading;
-  final Map<String, Job> uploads;
-  final Map<String, Job> downloads;
+  final Map<RepoPath, Job> uploads;
+  final Map<RepoPath, Job> downloads;
   final bool isDhtEnabled;
   final bool isPexEnabled;
   final bool isCacheServersEnabled;
@@ -45,8 +45,8 @@ class RepoState extends Equatable {
 
   RepoState copyWith({
     bool? isLoading,
-    Map<String, Job>? uploads,
-    Map<String, Job>? downloads,
+    Map<RepoPath, Job>? uploads,
+    Map<RepoPath, Job>? downloads,
     String? message,
     bool? isDhtEnabled,
     bool? isPexEnabled,
@@ -182,7 +182,7 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   RepoLocation get location => state.location;
   String get name => state.location.name;
   AccessMode get accessMode => state.accessMode;
-  String get currentFolder => _currentFolder.state.path;
+  RepoPath get currentFolder => _currentFolder.state.path;
   EntrySelectionCubit get entrySelectionCubit => _entrySelection;
 
   Stream<void> get events => _eventController.stream;
@@ -330,10 +330,11 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
 
   Future<String?> get mountPoint => _repo.getMountPoint();
 
-  Future<bool> entryExists(String path) =>
-      _repo.getEntryType(path).then((t) => t != null);
+  Future<bool> entryExists(RepoPath path) =>
+      _repo.getEntryType(path.asString()).then((t) => t != null);
 
-  Future<EntryType?> entryType(String path) => _repo.getEntryType(path);
+  Future<EntryType?> entryType(RepoPath path) =>
+      _repo.getEntryType(path.asString());
 
   Future<Progress> get syncProgress => _repo.getSyncProgress();
 
@@ -343,7 +344,7 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   // Repositories > this repository ID'.
   Future<StateMonitor> get stateMonitor => _repo.stateMonitor;
 
-  Future<void> navigateTo(String destination) async {
+  Future<void> navigateTo(RepoPath destination) async {
     emitUnlessClosed(state.copyWith(isLoading: true));
 
     _currentFolder.goTo(destination);
@@ -352,17 +353,17 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
     emitUnlessClosed(state.copyWith(isLoading: false));
   }
 
-  Future<List<FileSystemEntry>> getFolderContents(String path) async {
+  Future<List<FileSystemEntry>> getFolderContents(RepoPath path) async {
     String? error;
 
     final content = <FileSystemEntry>[];
 
     // If the directory does not exist, the following command will throw.
-    final directory = await _repo.readDirectory(path);
+    final directory = await _repo.readDirectory(path.asString());
 
     try {
       for (final dirEntry in directory) {
-        final entryPath = repo_path.join(path, dirEntry.name);
+        final entryPath = path.join(dirEntry.name);
 
         final entry = switch (dirEntry.entryType) {
           EntryType.file => FileEntry(
@@ -386,16 +387,16 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
     return content;
   }
 
-  Future<bool> isFolderEmpty(String path) async {
-    final directory = await _repo.readDirectory(path);
+  Future<bool> isFolderEmpty(RepoPath path) async {
+    final directory = await _repo.readDirectory(path.asString());
     return directory.isEmpty;
   }
 
-  Future<bool> createFolder(String folderPath) async {
+  Future<bool> createFolder(RepoPath folderPath) async {
     emitUnlessClosed(state.copyWith(isLoading: true));
 
     try {
-      await _repo.createDirectory(folderPath);
+      await _repo.createDirectory(folderPath.asString());
       _currentFolder.goTo(folderPath);
       return true;
     } catch (e, st) {
@@ -406,11 +407,11 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
     }
   }
 
-  Future<bool> deleteFolder(String path, bool recursive) async {
+  Future<bool> deleteFolder(RepoPath path, bool recursive) async {
     emitUnlessClosed(state.copyWith(isLoading: true));
 
     try {
-      await _repo.removeDirectory(path, recursive);
+      await _repo.removeDirectory(path.asString(), recursive);
       return true;
     } catch (e, st) {
       loggy.debug('Directory $path deletion failed', e, st);
@@ -423,7 +424,7 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   /// Returns `true` if the whole file was written, `false` if it failed or
   /// was canceled.
   Future<bool> saveFile({
-    required String filePath,
+    required RepoPath filePath,
     required int length,
     required Stream<List<int>> fileByteStream,
   }) async {
@@ -483,7 +484,7 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   }
 
   Future<bool> replaceFile({
-    required String filePath,
+    required RepoPath filePath,
     required int length,
     required Stream<List<int>> fileByteStream,
   }) async {
@@ -637,7 +638,7 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
     emitUnlessClosed(state.copyWith(location: location));
   }
 
-  Future<int?> _getFileSize(String path) async {
+  Future<int?> _getFileSize(RepoPath path) async {
     File file;
 
     try {
@@ -663,7 +664,7 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   /// notifications - it's meant for producing a throwaway local copy (e.g. so a native OS app
   /// can open or share it), not for a user-initiated download.
   Future<void> exportFile({
-    required String sourcePath,
+    required RepoPath sourcePath,
     required String destinationPath,
   }) async {
     final src = await openFile(sourcePath);
@@ -695,7 +696,7 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   }
 
   Future<void> downloadFile({
-    required String sourcePath,
+    required RepoPath sourcePath,
     required String parentPath,
     required String destinationPath,
   }) async {
@@ -705,7 +706,7 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
     }
 
     try {
-      final src = await _repo.openFile(sourcePath);
+      final src = await openFile(sourcePath);
 
       try {
         final length = await src.getLength();
@@ -764,8 +765,8 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   }
 
   Future<bool> copyEntry({
-    required String source,
-    required String destination,
+    required RepoPath source,
+    required RepoPath destination,
     required EntryType type,
     RepoCubit? destinationRepoCubit,
     required bool recursive,
@@ -791,8 +792,8 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   }
 
   Future<bool> _copyFile(
-    String source,
-    String destination,
+    RepoPath source,
+    RepoPath destination,
     RepoCubit? destinationRepoCubit,
   ) async {
     final originFile = await openFile(source);
@@ -810,8 +811,8 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   }
 
   Future<bool> _copyFolder(
-    String source,
-    String destination,
+    RepoPath source,
+    RepoPath destination,
     RepoCubit? destinationRepoCubit,
     bool recursive,
   ) async {
@@ -820,11 +821,11 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
     );
 
     if (createFolderOk && recursive) {
-      final contents = await _repo.readDirectory(source);
+      final contents = await _repo.readDirectory(source.asString());
 
       for (var entry in contents) {
-        final from = repo_path.join(source, entry.name);
-        final to = repo_path.join(destination, entry.name);
+        final from = source.join(entry.name);
+        final to = destination.join(entry.name);
         final copyOk = entry.entryType == EntryType.file
             ? await _copyFile(from, to, destinationRepoCubit)
             : await _copyFolder(from, to, destinationRepoCubit, recursive);
@@ -837,13 +838,13 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   }
 
   Future<bool> moveEntry({
-    required String source,
-    required String destination,
+    required RepoPath source,
+    required RepoPath destination,
   }) async {
     emitUnlessClosed(state.copyWith(isLoading: true));
 
     try {
-      await _repo.moveEntry(source, destination);
+      await _repo.moveEntry(source.asString(), destination.asString());
       return true;
     } catch (e, st) {
       loggy.debug('Move entry from $source to $destination failed', e, st);
@@ -856,8 +857,8 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   Future<bool> moveEntryToRepo({
     required RepoCubit destinationRepoCubit,
     required EntryType type,
-    required String source,
-    required String destination,
+    required RepoPath source,
+    required RepoPath destination,
     required bool recursive,
   }) async {
     emitUnlessClosed(state.copyWith(isLoading: true));
@@ -891,12 +892,12 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
 
   Future<bool> _moveFileToRepo(
     RepoCubit destinationRepoCubit,
-    String source,
-    String destination,
+    RepoPath source,
+    RepoPath destination,
   ) async {
     final copied = await _copyFile(source, destination, destinationRepoCubit);
     if (copied) {
-      await _repo.removeFile(source);
+      await _repo.removeFile(source.asString());
       return true;
     }
     return false;
@@ -904,8 +905,8 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
 
   Future<bool> _moveFolderToRepo(
     RepoCubit destinationRepoCubit,
-    String source,
-    String destination,
+    RepoPath source,
+    RepoPath destination,
     bool recursive,
   ) async {
     final copied = await _copyFolder(
@@ -916,18 +917,18 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
     );
     if (copied) {
       if (recursive) {
-        await _repo.removeDirectory(source, true);
+        await _repo.removeDirectory(source.asString(), true);
       }
       return true;
     }
     return false;
   }
 
-  Future<bool> deleteFile(String filePath) async {
+  Future<bool> deleteFile(RepoPath filePath) async {
     emitUnlessClosed(state.copyWith(isLoading: true));
 
     try {
-      await _repo.removeFile(filePath);
+      await _repo.removeFile(filePath.asString());
       return true;
     } catch (e, st) {
       loggy.debug('Delete file $filePath failed', e, st);
@@ -976,11 +977,11 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
   StreamSubscription<void> autoRefresh() =>
       _repo.events.asyncMapSample((_) => refresh()).listen(null);
 
-  Future<File?> _createFile(String newFilePath) async {
+  Future<File?> _createFile(RepoPath newFilePath) async {
     File? newFile;
 
     try {
-      newFile = await _repo.createFile(newFilePath);
+      newFile = await _repo.createFile(newFilePath.asString());
     } catch (e, st) {
       loggy.debug('File creation $newFilePath failed', e, st);
     }
@@ -988,5 +989,5 @@ class RepoCubit extends Cubit<RepoState> with CubitActions, AppLogger {
     return newFile;
   }
 
-  Future<File> openFile(String path) => _repo.openFile(path);
+  Future<File> openFile(RepoPath path) => _repo.openFile(path.asString());
 }

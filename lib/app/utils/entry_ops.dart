@@ -4,7 +4,6 @@ import 'package:loggy/loggy.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:ouisync/helpers.dart' as oui show viewFile, shareFile;
 import 'package:path/path.dart' as p;
-import 'package:path/path.dart' show posix;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,18 +14,18 @@ import '../cubits/cubits.dart' show RepoCubit;
 import '../../generated/l10n.dart';
 import 'stage.dart';
 import 'native.dart';
+import 'repo_path.dart';
 
-Future<String> disambiguateEntryName({
+Future<RepoPath> disambiguateEntryName({
   required RepoCubit repoCubit,
-  required String path,
+  required RepoPath path,
   int versions = 0,
 }) async {
-  final parent = posix.dirname(path);
-  final name = posix.basenameWithoutExtension(path);
-  final extension = posix.extension(path);
+  final name = path.nameWithoutExtension;
+  final extension = path.extension;
 
   final newFileName = '$name (${versions += 1})$extension';
-  final newPath = posix.join(parent, newFileName);
+  final newPath = path.parent.join(newFileName);
 
   if (await repoCubit.entryExists(newPath)) {
     return await disambiguateEntryName(
@@ -41,7 +40,7 @@ Future<String> disambiguateEntryName({
 Future<void> viewFile({
   required Stage stage,
   required RepoCubit repo,
-  required String path,
+  required RepoPath path,
   required Loggy<AppLogger> loggy,
 }) async {
   Future<void> view() async {
@@ -109,7 +108,7 @@ Future<void> viewFile({
 Future<void> shareFile({
   required Stage stage,
   required RepoCubit repo,
-  required String path,
+  required RepoPath path,
   required Loggy<AppLogger> loggy,
 }) async {
   try {
@@ -145,7 +144,7 @@ Future<void> shareFile({
 /// display or type detection), so it can be handed to a native OS app to open or share.
 Future<String> _exportToTempFile({
   required RepoCubit repo,
-  required String path,
+  required RepoPath path,
 }) async {
   final tempDir = await getTemporaryDirectory();
   final previewDir = p.join(
@@ -153,7 +152,7 @@ Future<String> _exportToTempFile({
     'preview',
     DateTime.now().microsecondsSinceEpoch.toString(),
   );
-  final destinationPath = p.join(previewDir, posix.basename(path));
+  final destinationPath = p.join(previewDir, path.name);
 
   await repo.exportFile(sourcePath: path, destinationPath: destinationPath);
 

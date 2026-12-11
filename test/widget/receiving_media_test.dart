@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ouisync_app/app/cubits/entry_bottom_sheet.dart';
 import 'package:ouisync_app/app/cubits/repo.dart';
 import 'package:ouisync_app/app/cubits/repo_creation.dart';
+import 'package:ouisync_app/app/utils/repo_path.dart';
 import 'package:ouisync_app/app/models/auth_mode.dart';
 import 'package:ouisync_app/app/models/repo_location.dart';
 import 'package:ouisync_app/app/widgets/buttons/dialog_action_button.dart';
@@ -34,7 +35,7 @@ void main() {
       deps.createMainPage(receivedMedia: mediaReceiverController.stream);
 
   Future<String> readRepoFileAsString(RepoCubit repoCubit, String path) async {
-    final file = await repoCubit.openFile(path);
+    final file = await repoCubit.openFile(RepoPath(path));
 
     try {
       return utf8.decode(await file.read(0, await file.getLength()));
