@@ -14,6 +14,7 @@ import '../widgets/widgets.dart'
     show RenameOrReplaceResult, RenameOrReplaceEntryDialog;
 import 'stage.dart';
 import 'platform/platform.dart' show PlatformValues;
+import 'repo_path.dart' as repo_path;
 import 'utils.dart' show AppLogger, Constants, Permissions;
 
 enum FileDestination { device, ouisync }
@@ -46,7 +47,7 @@ class FileIO with AppLogger {
       for (final srcFile in result) {
         final parentPath = repoCubit.state.currentFolder.path;
         String fileName = srcFile.name;
-        String destinationFilePath = p.join(parentPath, fileName);
+        String destinationFilePath = repo_path.join(parentPath, fileName);
 
         final fileSize = await srcFile.length();
 
@@ -257,7 +258,7 @@ class FileIO with AppLogger {
     fileName = await _renameFile(parentPath, fileName, destination, 0);
 
     loggy.debug('The new name is $fileName');
-    final destinationFilePath = p.join(parentPath, fileName);
+    final destinationFilePath = _join(parentPath, fileName, destination);
 
     loggy.debug('The new path is $destinationFilePath');
     return destinationFilePath;
@@ -273,7 +274,11 @@ class FileIO with AppLogger {
     final extension = p.extension(originalFileName);
 
     final newFileName = '$name (${versions += 1})$extension';
-    final newDestinationPath = p.join(destinationPath, newFileName);
+    final newDestinationPath = _join(
+      destinationPath,
+      newFileName,
+      destination,
+    );
 
     final exist = destination == FileDestination.device
         ? io.File(newDestinationPath).exists()
@@ -290,4 +295,12 @@ class FileIO with AppLogger {
 
     return newFileName;
   }
+
+  // Paths inside the repository always use `/`, while device paths use the
+  // platform specific separator.
+  String _join(String parent, String name, FileDestination destination) =>
+      switch (destination) {
+        FileDestination.device => p.join(parent, name),
+        FileDestination.ouisync => repo_path.join(parent, name),
+      };
 }
