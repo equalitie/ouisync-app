@@ -5,6 +5,7 @@ import 'package:ouisync_app/app/utils/utils.dart'
 import '../../generated/l10n.dart';
 import '../cubits/cubits.dart' show BottomSheetType, RepoCubit, ReposCubit;
 import '../models/models.dart' show FileSystemEntry, RepoEntry;
+import 'repo_path.dart';
 import 'stage.dart';
 
 class MoveEntriesActions with AppLogger {
@@ -50,7 +51,6 @@ class MoveEntriesActions with AppLogger {
     required FileSystemEntry entry,
   }) async {
     final currentFolderPath = destinationRepoCubit.state.currentFolder.path;
-    if (currentFolderPath.isEmpty) return;
 
     final toRepoCubit =
         _originRepoCubit.location.compareTo(destinationRepoCubit.location) != 0
@@ -75,7 +75,7 @@ class MoveEntriesActions with AppLogger {
   }
 
   Future<void> copySingleEntry(
-    String currentFolderPath,
+    RepoPath currentFolderPath,
     FileSystemEntry entry,
     RepoCubit? toRepoCubit,
   ) async => CopyEntry(
@@ -86,7 +86,7 @@ class MoveEntriesActions with AppLogger {
   ).copy(currentRepoCubit: toRepoCubit, recursive: true);
 
   Future<void> moveSingleEntry(
-    String currentFolderPath,
+    RepoPath currentFolderPath,
     FileSystemEntry entry,
     RepoCubit? toRepoCubit,
   ) async => MoveEntry(
@@ -99,7 +99,7 @@ class MoveEntriesActions with AppLogger {
   bool enableAction(
     ({bool destinationOk, String errorMessage}) Function(
       RepoCubit destinationRepoCubit,
-      String destinationPath,
+      RepoPath destinationPath,
     )
     validation,
     RepoEntry? currentRepo,

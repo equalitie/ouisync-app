@@ -6,9 +6,8 @@ import '../models/models.dart' show FileEntry, FileSystemEntry;
 import '../widgets/widgets.dart'
     show RenameOrReplaceResult, RenameOrReplaceEntryDialog;
 import 'stage.dart';
-import 'repo_path.dart' as repo_path;
-import 'utils.dart'
-    show AppLogger, FileReadStream, StringExtension, disambiguateEntryName;
+import 'repo_path.dart';
+import 'utils.dart' show AppLogger, FileReadStream, disambiguateEntryName;
 
 class MoveEntry with AppLogger {
   MoveEntry({
@@ -20,7 +19,7 @@ class MoveEntry with AppLogger {
 
   final RepoCubit _originRepoCubit;
   final FileSystemEntry _entry;
-  final String _destinationPath;
+  final RepoPath _destinationPath;
   final Stage _stage;
 
   Future<void> move({
@@ -30,10 +29,7 @@ class MoveEntry with AppLogger {
     final path = _entry.path;
     final type = _entry is FileEntry ? EntryType.file : EntryType.directory;
 
-    final fromPathSegment = repo_path
-        .basename(path)
-        .removePrefix(repo_path.separator());
-    final newPath = repo_path.join(_destinationPath, fromPathSegment);
+    final newPath = _destinationPath.join(path.name);
 
     final destinationRepoCubit = (currentRepoCubit ?? _originRepoCubit);
 
@@ -52,7 +48,7 @@ class MoveEntry with AppLogger {
     final result = await RenameOrReplaceEntryDialog.show(
       stage: _stage,
       title: S.current.titleMovingEntry,
-      entryName: newPath,
+      entryName: newPath.asString(),
       entryType: type,
     );
 
@@ -68,8 +64,8 @@ class MoveEntry with AppLogger {
 
   Future<void> _moveAndReplaceFile(
     RepoCubit? destinationRepoCubit,
-    String sourcePath,
-    String destinationPath,
+    RepoPath sourcePath,
+    RepoPath destinationPath,
   ) async {
     try {
       final file = await _originRepoCubit.openFile(sourcePath);
@@ -94,8 +90,8 @@ class MoveEntry with AppLogger {
 
   Future<void> _renameAndMove(
     RepoCubit? toRepoCubit,
-    String srcPath,
-    String dstPath,
+    RepoPath srcPath,
+    RepoPath dstPath,
     EntryType type,
     bool recursive,
   ) async {
@@ -109,8 +105,8 @@ class MoveEntry with AppLogger {
 
   Future<void> _pickModeAndMoveEntry(
     RepoCubit? destinationRepoCubit,
-    String sourcePath,
-    String destinationPath,
+    RepoPath sourcePath,
+    RepoPath destinationPath,
     EntryType type,
     bool recursive,
   ) async {

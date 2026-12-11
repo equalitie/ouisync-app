@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:path/path.dart' as p;
 
 import '../../cubits/cubits.dart'
     show EntrySelectionCubit, EntrySelectionState, Job, RepoCubit, RepoState;
@@ -330,14 +329,14 @@ class TrailAction extends StatelessWidget {
     return BlocConsumer<EntrySelectionCubit, EntrySelectionState>(
       bloc: entrySelectionCubit,
       builder: (context, state) {
-        final isSingleEntry = state.singleEntry != DirectoryEntry(path: '');
-        if (isSingleEntry) {
-          return state.singleEntry.path == entry.path
+        final singleEntry = state.singleEntry;
+        if (singleEntry != null) {
+          return singleEntry.path == entry.path
               ? IconButton(onPressed: () {}, icon: const Icon(Icons.check))
               : _VerticalDotsButton(disable: true, action: verticalDotsAction);
         }
 
-        final parent = p.dirname(entry.path);
+        final parent = entry.path.parent;
         final isSelectable = state.isSelectable(repoInfoHash, parent);
         return isSelectable
             ? ValueListenableBuilder(

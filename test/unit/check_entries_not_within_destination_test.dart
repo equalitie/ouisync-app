@@ -9,7 +9,7 @@ import 'package:ouisync_app/app/utils/stage.dart';
 import 'package:ouisync_app/app/utils/utils.dart';
 import 'package:ouisync/ouisync.dart' hide DirectoryEntry;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ouisync_app/app/utils/repo_path.dart' as repo_path;
+import 'package:ouisync_app/app/utils/repo_path.dart';
 
 import '../utils.dart';
 
@@ -81,13 +81,13 @@ void main() {
     {
       for (var i = 0; i < 12; i++) {
         final path = i < 4
-            ? 'folder1'
+            ? RepoPath('folder1')
             : i < 8
-            ? repo_path.join('folder1', 'folder2')
-            : repo_path.join('folder1', 'folder2', 'folder3');
+            ? RepoPath('folder1/folder2')
+            : RepoPath('folder1/folder2/folder3');
 
-        final filePath = repo_path.join(path, 'file$i.txt');
-        final file = await originRepo.createFile(filePath);
+        final filePath = path.join('file$i.txt');
+        final file = await originRepo.createFile(filePath.asString());
         await file.write(0, utf8.encode("123$i"));
         await file.close();
       }
@@ -131,7 +131,7 @@ void main() {
 
       // Navigate to /folder1,
       {
-        await originRepoCubit.navigateTo('/folder1');
+        await originRepoCubit.navigateTo(RepoPath('/folder1'));
 
         final currentFolder = originRepoCubit.state.currentFolder;
         expect(currentFolder.path, equals('/folder1'));
@@ -144,7 +144,7 @@ void main() {
         final repoInfoHash = await originRepoCubit.infoHash;
         entrySelectionCubit.selectEntry(
           repoInfoHash,
-          DirectoryEntry(path: '/folder1/folder2/'),
+          DirectoryEntry(path: RepoPath('/folder1/folder2/')),
         );
       }
 
@@ -159,7 +159,7 @@ void main() {
 
       // Navigate to /folder1,
       {
-        await originRepoCubit.navigateTo('/');
+        await originRepoCubit.navigateTo(RepoPath('/'));
 
         final currentFolder = originRepoCubit.state.currentFolder;
         expect(currentFolder.path, equals('/'));

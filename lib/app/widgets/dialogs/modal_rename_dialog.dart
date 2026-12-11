@@ -5,7 +5,7 @@ import '../../../generated/l10n.dart';
 import '../../cubits/cubits.dart' show RepoCubit;
 import '../../utils/dialogs.dart';
 import '../../utils/platform/platform.dart' show PlatformValues;
-import '../../utils/repo_path.dart' as repo_path;
+import '../../utils/repo_path.dart';
 import '../../utils/stage.dart';
 import '../../utils/utils.dart'
     show
@@ -32,7 +32,7 @@ class RenameEntry extends StatefulWidget {
 
   final Stage stage;
   final RepoCubit repoCubit;
-  final String parent;
+  final RepoPath parent;
   final String oldName;
   final String originalExtension;
   final bool isFile;
@@ -135,7 +135,7 @@ class _RenameEntryState extends State<RenameEntry> with AppLogger {
     ],
   );
 
-  Future<bool> _submitField(String parent, String? newName) async {
+  Future<bool> _submitField(RepoPath parent, String? newName) async {
     if (newName == null) return false;
 
     if (newName == widget.oldName) {
@@ -162,7 +162,7 @@ class _RenameEntryState extends State<RenameEntry> with AppLogger {
     return true;
   }
 
-  Future<bool> _validateNewName(String parent, String newName) async {
+  Future<bool> _validateNewName(RepoPath parent, String newName) async {
     if (!(formKey.currentState?.validate() ?? false)) return false;
 
     if (widget.isFile) {
@@ -217,10 +217,10 @@ class _RenameEntryState extends State<RenameEntry> with AppLogger {
   }
 
   Future<bool> _validateNewNameDoNotExists(
-    String parent,
+    RepoPath parent,
     String newName,
   ) async {
-    final newPath = repo_path.join(parent, newName);
+    final newPath = parent.join(newName);
     final exist = await widget.repoCubit.entryExists(newPath);
     if (exist) {
       _errorMessage.value = S.current.messageEntryAlreadyExist(newName);
@@ -243,7 +243,7 @@ class _RenameEntryState extends State<RenameEntry> with AppLogger {
     ),
   ];
 
-  Future<void> _onSaved(String parent, String? newName) async {
+  Future<void> _onSaved(RepoPath parent, String? newName) async {
     final submitted = await _submitField(parent, newName);
     if (submitted) {
       await widget.stage.maybePop(newName);

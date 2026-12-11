@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ouisync_app/app/cubits/cubits.dart';
 import 'package:ouisync_app/app/utils/cache_servers.dart';
+import 'package:ouisync_app/app/utils/repo_path.dart';
 import 'package:ouisync/ouisync.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -76,9 +77,7 @@ void main() {
   });
 
   test('Move file to other repo', () async {
-    final expectedFile1 = <(String, EntryType)>[
-      ('file1.txt', EntryType.file),
-    ];
+    final expectedFile1 = <(String, EntryType)>[('file1.txt', EntryType.file)];
 
     // Create file to move
     {
@@ -96,8 +95,8 @@ void main() {
       final result = await originRepoCubit.moveEntryToRepo(
         destinationRepoCubit: otherRepoCubit,
         type: EntryType.file,
-        source: '/file1.txt',
-        destination: 'file1.txt',
+        source: RepoPath('/file1.txt'),
+        destination: RepoPath('file1.txt'),
         recursive: true,
       );
 
@@ -131,8 +130,8 @@ void main() {
     final result = await originRepoCubit.moveEntryToRepo(
       destinationRepoCubit: otherRepoCubit,
       type: EntryType.file,
-      source: '/file1.txt',
-      destination: 'file1.txt',
+      source: RepoPath('/file1.txt'),
+      destination: RepoPath('file1.txt'),
       recursive: true,
     );
 
@@ -143,9 +142,7 @@ void main() {
     final originContentsPost = await originRepo.readDirectory('/');
     expect(
       originContentsPost,
-      dirEntryComparator([
-        ('file1.txt', EntryType.file),
-      ]),
+      dirEntryComparator([('file1.txt', EntryType.file)]),
     );
 
     final file = await originRepo.openFile('/file1.txt');
@@ -172,8 +169,8 @@ void main() {
       final result = await originRepoCubit.moveEntryToRepo(
         destinationRepoCubit: otherRepoCubit,
         type: EntryType.directory,
-        source: '/folder1',
-        destination: '/folder1',
+        source: RepoPath('/folder1'),
+        destination: RepoPath('/folder1'),
         recursive: true,
       );
 
@@ -189,9 +186,7 @@ void main() {
   });
 
   test('Move folder with one file to other repo', () async {
-    final expectedFile1 = [
-      ('file1.txt', EntryType.file),
-    ];
+    final expectedFile1 = [('file1.txt', EntryType.file)];
     // Create folder with one file to move
     {
       await originRepo.createDirectory('/folder1');
@@ -213,8 +208,8 @@ void main() {
       final result = await originRepoCubit.moveEntryToRepo(
         destinationRepoCubit: otherRepoCubit,
         type: EntryType.directory,
-        source: '/folder1',
-        destination: '/folder1',
+        source: RepoPath('/folder1'),
+        destination: RepoPath('/folder1'),
         recursive: true,
       );
 
@@ -224,9 +219,7 @@ void main() {
       final otherContents = await otherRepo.readDirectory('/');
       expect(originContentsPost, hasLength(0));
 
-      final expectedFolder1 = [
-        ('folder1', EntryType.directory),
-      ];
+      final expectedFolder1 = [('folder1', EntryType.directory)];
       expect(otherContents, hasLength(1));
       expect(otherContents, dirEntryComparator(expectedFolder1));
 

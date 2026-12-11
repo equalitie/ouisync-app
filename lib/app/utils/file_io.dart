@@ -14,10 +14,8 @@ import '../widgets/widgets.dart'
     show RenameOrReplaceResult, RenameOrReplaceEntryDialog;
 import 'stage.dart';
 import 'platform/platform.dart' show PlatformValues;
-import 'repo_path.dart' as repo_path;
-import 'utils.dart' show AppLogger, Constants, Permissions;
-
-enum FileDestination { device, ouisync }
+import 'utils.dart'
+    show AppLogger, Constants, Permissions, disambiguateEntryName;
 
 class FileIO with AppLogger {
   const FileIO({required this.repoCubit, required this.stage});
@@ -47,7 +45,7 @@ class FileIO with AppLogger {
       for (final srcFile in result) {
         final parentPath = repoCubit.state.currentFolder.path;
         String fileName = srcFile.name;
-        String destinationFilePath = repo_path.join(parentPath, fileName);
+        final destinationFilePath = parentPath.join(fileName);
 
         final fileSize = await srcFile.length();
 
@@ -89,10 +87,9 @@ class FileIO with AppLogger {
         }
 
         if (replaceOrKeepEntry == RenameOrReplaceResult.rename) {
-          final newPath = await _renameFileWithVersion(
-            fileName,
-            parentPath,
-            FileDestination.ouisync,
+          final newPath = await disambiguateEntryName(
+            repoCubit: repoCubit,
+            path: destinationFilePath,
           );
 
           await repoCubit.saveFile(
@@ -117,7 +114,7 @@ class FileIO with AppLogger {
       return;
     }
 
-    String path = entry.path;
+    final path = entry.path;
     String fileName = entry.name;
 
     String parentPath;
@@ -208,7 +205,6 @@ class FileIO with AppLogger {
         destinationFilePath = await _renameFileWithVersion(
           fileName ?? '',
           defaultPath,
-          FileDestination.device,
         );
       }
     }
@@ -250,15 +246,14 @@ class FileIO with AppLogger {
   Future<String> _renameFileWithVersion(
     String fileName,
     String parentPath,
-    FileDestination destination,
   ) async {
     loggy.debug(
       'File $fileName already exist on location $parentPath. Renaming...',
     );
-    fileName = await _renameFile(parentPath, fileName, destination, 0);
+    fileName = await _renameFile(parentPath, fileName, 0);
 
     loggy.debug('The new name is $fileName');
-    final destinationFilePath = _join(parentPath, fileName, destination);
+    final destinationFilePath = p.join(parentPath, fileName);
 
     loggy.debug('The new path is $destinationFilePath');
     return destinationFilePath;
@@ -267,40 +262,18 @@ class FileIO with AppLogger {
   Future<String> _renameFile(
     String destinationPath,
     String originalFileName,
-    FileDestination destination,
     int versions,
   ) async {
     final name = p.basenameWithoutExtension(originalFileName);
     final extension = p.extension(originalFileName);
 
     final newFileName = '$name (${versions += 1})$extension';
-    final newDestinationPath = _join(
-      destinationPath,
-      newFileName,
-      destination,
-    );
+    final newDestinationPath = p.join(destinationPath, newFileName);
 
-    final exist = destination == FileDestination.device
-        ? io.File(newDestinationPath).exists()
-        : repoCubit.entryExists(newDestinationPath);
-
-    if (await exist) {
-      return _renameFile(
-        destinationPath,
-        originalFileName,
-        destination,
-        versions,
-      );
+    if (await io.File(newDestinationPath).exists()) {
+      return _renameFile(destinationPath, originalFileName, versions);
     }
 
     return newFileName;
   }
-
-  // Paths inside the repository always use `/`, while device paths use the
-  // platform specific separator.
-  String _join(String parent, String name, FileDestination destination) =>
-      switch (destination) {
-        FileDestination.device => p.join(parent, name),
-        FileDestination.ouisync => repo_path.join(parent, name),
-      };
 }

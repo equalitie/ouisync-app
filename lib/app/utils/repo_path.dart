@@ -4,47 +4,36 @@ import 'package:path/path.dart' as p;
 /// the app is running on Windows.
 final _context = p.Context(style: p.Style.posix);
 
-/// Use these functions only for paths passed to the Ouisync backend as
-/// they won't work with Windows style paths containing the `\` slash.
-String basename(String path) => _context.basename(path);
-String basenameWithoutExtension(String path) =>
-    _context.basenameWithoutExtension(path);
-String dirname(String path) => _context.dirname(path);
-String extension(String path) => _context.extension(path);
-String join(
-  String part1, [
-  String? part2,
-  String? part3,
-  String? part4,
-  String? part5,
-  String? part6,
-  String? part7,
-  String? part8,
-  String? part9,
-  String? part10,
-  String? part11,
-  String? part12,
-  String? part13,
-  String? part14,
-  String? part15,
-  String? part16,
-]) => _context.join(
-  part1,
-  part2,
-  part3,
-  part4,
-  part5,
-  part6,
-  part7,
-  part8,
-  part9,
-  part10,
-  part11,
-  part12,
-  part13,
-  part14,
-  part15,
-  part16,
-);
-List<String> split(String path) => _context.split(path);
-String separator() => _context.separator;
+/// Path of an entry inside a repository.
+///
+/// It's a distinct type (rather than a plain `String`) so that it can't be
+/// accidentally mixed with paths on the device, which use the platform
+/// specific separator (`\` on Windows). Use [asString] only where a plain
+/// string is needed, e.g. when calling the Ouisync bindings or showing the
+/// path in the UI.
+///
+/// The path is always absolute and normalized (no trailing `/`, no `.` or `..`
+/// segments), so two paths pointing to the same entry compare equal.
+extension type const RepoPath._(String _value) implements Object {
+  static const root = RepoPath._('/');
+
+  factory RepoPath(String path) =>
+      RepoPath._(_context.normalize(_context.join('/', path)));
+
+  String asString() => _value;
+
+  bool get isRoot => _value == root._value;
+
+  RepoPath get parent => RepoPath._(_context.dirname(_value));
+
+  /// Name of the entry (last segment), `/` for the root.
+  String get name => _context.basename(_value);
+  String get nameWithoutExtension => _context.basenameWithoutExtension(_value);
+  String get extension => _context.extension(_value);
+
+  /// Segments of the path, without the root.
+  List<String> get segments => _context.split(_value).skip(1).toList();
+
+  /// Appends a relative path (typically a single entry name) to this path.
+  RepoPath join(String relative) => RepoPath(_context.join(_value, relative));
+}

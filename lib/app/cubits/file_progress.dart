@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:stream_transform/stream_transform.dart';
 
+import '../utils/repo_path.dart';
 import 'cubits.dart' show CubitActions, RepoCubit;
 
 /// Cubit representing sync progress of a file.
@@ -18,7 +19,7 @@ class FileProgress extends Cubit<int?> with CubitActions {
         );
   }
 
-  final String path;
+  final RepoPath path;
   StreamSubscription<int?>? _subscription;
 
   @override

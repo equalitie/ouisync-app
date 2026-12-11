@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../generated/l10n.dart';
 import '../../cubits/cubits.dart' show RepoCubit;
 import '../../utils/platform/platform.dart' show PlatformValues;
-import '../../utils/repo_path.dart' as repo_path;
+import '../../utils/repo_path.dart';
 import '../../utils/stage.dart';
 import '../../utils/utils.dart'
     show
@@ -17,13 +17,13 @@ import '../widgets.dart' show ActionsDialog, NegativeButton, PositiveButton;
 class FolderCreationDialog extends StatefulWidget {
   final Stage stage;
   final RepoCubit repoCubit;
-  final String parent;
+  final RepoPath parent;
 
-  static Future<String?> show(
+  static Future<RepoPath?> show(
     Stage stage, {
     required RepoCubit repoCubit,
-    required String parent,
-  }) => stage.showDialog<String>(
+    required RepoPath parent,
+  }) => stage.showDialog<RepoPath>(
     builder: (BuildContext _) => ActionsDialog(
       title: S.current.titleCreateFolder,
       body: FolderCreationDialog._(
@@ -119,7 +119,7 @@ class _FolderCreationDialogState extends State<FolderCreationDialog> {
     ),
   );
 
-  List<Widget> _actions({required String parent}) => [
+  List<Widget> _actions({required RepoPath parent}) => [
     NegativeButton(
       text: S.current.actionCancel,
       onPressed: () => widget.stage.maybePop(''),
@@ -136,18 +136,18 @@ class _FolderCreationDialogState extends State<FolderCreationDialog> {
   ];
 
   Future<void> _onCreateButtonPress({
-    required String parent,
+    required RepoPath parent,
     required String newFolderName,
   }) async {
     final submitted = await _submitField(parent, newFolderName);
 
     if (submitted) {
-      final newFolderPath = repo_path.join(parent, newFolderName);
+      final newFolderPath = parent.join(newFolderName);
       await widget.stage.maybePop(newFolderPath);
     }
   }
 
-  Future<bool> _submitField(String parent, String newName) async {
+  Future<bool> _submitField(RepoPath parent, String newName) async {
     final validationOk = await _validateNewName(parent, newName);
 
     if (!validationOk) {
@@ -164,12 +164,12 @@ class _FolderCreationDialogState extends State<FolderCreationDialog> {
     return true;
   }
 
-  Future<bool> _validateNewName(String parent, String newName) async {
+  Future<bool> _validateNewName(RepoPath parent, String newName) async {
     if (newName.isEmpty) return false;
 
     if (!(formKey.currentState?.validate() ?? false)) return false;
 
-    final newFolderPath = repo_path.join(parent, newName);
+    final newFolderPath = parent.join(newName);
     if (await widget.repoCubit.entryExists(newFolderPath)) {
       errorMessage.value = S.current.messageEntryAlreadyExist(newName);
       return false;

@@ -31,9 +31,8 @@ class DirectoryActions extends StatelessWidget with AppLogger {
 
   @override
   Widget build(BuildContext context) {
-    final sheetTitleStyle = Theme.of(
-      context,
-    ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w400);
+    final sheetTitleStyle = Theme.of(context).textTheme.bodyLarge
+        ?.copyWith(fontWeight: FontWeight.w400);
 
     return SafeArea(
       child: Container(
@@ -147,7 +146,7 @@ class DirectoryActions extends StatelessWidget with AppLogger {
       parent: parent,
     );
 
-    if (newFolderPath == null || newFolderPath.isEmpty) return;
+    if (newFolderPath == null) return;
 
     final result = await stage.loading(cubit.createFolder(newFolderPath));
 

@@ -47,7 +47,7 @@ void main() {
         final state = deps.reposCubit.state;
         final repoEntry = state.current;
         if (repoEntry is! OpenRepoEntry) return null;
-        return repoEntry.cubit.state.currentFolder.path;
+        return repoEntry.cubit.state.currentFolder.path.asString();
       }
 
       Future<void> enteredFolder(String absoluteDirPath) async {

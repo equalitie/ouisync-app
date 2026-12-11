@@ -6,9 +6,8 @@ import '../models/models.dart' show FileEntry, FileSystemEntry;
 import '../widgets/widgets.dart'
     show RenameOrReplaceResult, RenameOrReplaceEntryDialog;
 import 'stage.dart';
-import 'repo_path.dart' as repo_path;
-import 'utils.dart'
-    show AppLogger, FileReadStream, StringExtension, disambiguateEntryName;
+import 'repo_path.dart';
+import 'utils.dart' show AppLogger, FileReadStream, disambiguateEntryName;
 
 class CopyEntry with AppLogger {
   CopyEntry({
@@ -21,7 +20,7 @@ class CopyEntry with AppLogger {
   final Stage _stage;
   final RepoCubit _originRepoCubit;
   final FileSystemEntry _entry;
-  final String _destinationPath;
+  final RepoPath _destinationPath;
 
   /// Copy an entry to the destination path.
   ///
@@ -40,10 +39,7 @@ class CopyEntry with AppLogger {
     final path = _entry.path;
     final type = _entry is FileEntry ? EntryType.file : EntryType.directory;
 
-    final fromPathSegment = repo_path
-        .basename(path)
-        .removePrefix(repo_path.separator());
-    final newPath = repo_path.join(_destinationPath, fromPathSegment);
+    final newPath = _destinationPath.join(path.name);
 
     final destinationRepoCubit = (currentRepoCubit ?? _originRepoCubit);
 
@@ -56,7 +52,7 @@ class CopyEntry with AppLogger {
 
     final result = await RenameOrReplaceEntryDialog.show(
       title: S.current.titleCopyingEntry,
-      entryName: newPath,
+      entryName: newPath.asString(),
       entryType: type,
       stage: _stage,
     );
@@ -79,8 +75,8 @@ class CopyEntry with AppLogger {
   /// option will appear disabled to the user.
   Future<void> _copyAndReplaceFile(
     RepoCubit? destinationRepoCubit,
-    String sourcePath,
-    String destinationPath,
+    RepoPath sourcePath,
+    RepoPath destinationPath,
   ) async {
     try {
       final file = await _originRepoCubit.openFile(sourcePath);
@@ -101,8 +97,8 @@ class CopyEntry with AppLogger {
   /// [destinationPath].
   Future<void> _renameAndCopy(
     RepoCubit? destinationRepoCubit,
-    String sourcePath,
-    String destinationPath,
+    RepoPath sourcePath,
+    RepoPath destinationPath,
     EntryType type,
     bool recursive,
   ) async {
@@ -126,8 +122,8 @@ class CopyEntry with AppLogger {
   /// [destinationRepoCubit].
   Future<void> _copyEntry(
     RepoCubit? destinationRepoCubit,
-    String sourcePath,
-    String destinationPath,
+    RepoPath sourcePath,
+    RepoPath destinationPath,
     EntryType type,
     bool recursive,
   ) async => _originRepoCubit.copyEntry(

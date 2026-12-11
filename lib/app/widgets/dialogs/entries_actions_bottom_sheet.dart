@@ -15,7 +15,6 @@ import '../../cubits/cubits.dart'
         ReposCubit;
 import '../../cubits/repos.dart';
 import '../../utils/dirs.dart';
-import '../../utils/repo_path.dart' as repo_path;
 import '../../utils/stage.dart';
 import '../../utils/utils.dart'
     show AppLogger, Dimensions, Fields, MoveEntriesActions, MultiEntryActions;
@@ -123,15 +122,12 @@ class _EntriesActionsDialogState extends State<EntriesActionsDialog>
       : [
           Fields.iconLabel(
             icon: Icons.drive_file_move_outlined,
-            text: repo_path.basename(widget.entry!.path),
+            text: widget.entry!.name,
           ),
           Text(
-            S.current.messageMoveEntryOrigin(
-              repo_path.dirname(widget.entry!.path),
-            ),
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
+            S.current.messageMoveEntryOrigin(widget.entry!.path.parent),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
             maxLines: 1,
             softWrap: true,
             overflow: TextOverflow.ellipsis,
@@ -160,10 +156,9 @@ class _EntriesActionsDialogState extends State<EntriesActionsDialog>
       BlocBuilder<EntrySelectionCubit, EntrySelectionState>(
         bloc: entrySelectionCubit,
         builder: (context, state) => Text(
-          S.current.messageMoveEntryOrigin(state.selectionOriginPath),
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
+          S.current.messageMoveEntryOrigin(state.selectionOriginPath ?? ''),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.w800),
           maxLines: 1,
           softWrap: true,
           overflow: TextOverflow.ellipsis,
