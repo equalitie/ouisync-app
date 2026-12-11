@@ -4,7 +4,6 @@ import 'dart:io' as io;
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ouisync/ouisync.dart' show EntryType;
-import 'package:path/path.dart' as p;
 
 import '../../generated/l10n.dart';
 import '../models/models.dart' show DirectoryEntry, FileEntry, FileSystemEntry;
@@ -204,7 +203,7 @@ class EntrySelectionCubit extends Cubit<EntrySelectionState>
             ? EntryType.directory
             : EntryType.file;
 
-        final destinationPath = p.joinAll([devicePath, ...entry.path.segments]);
+        final destinationPath = entry.path.devicePathRelativeTo(devicePath);
         if (type == EntryType.directory) {
           await io.Directory(destinationPath).create(recursive: true);
 

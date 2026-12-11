@@ -45,7 +45,9 @@ Future<void> viewFile({
 }) async {
   Future<void> view() async {
     if (Platform.isAndroid) {
-      final uri = await Native.instance.getDocumentUri("${repo.name}$path");
+      final uri = await Native.instance.getDocumentUri(
+        "${repo.name}${path.asString()}",
+      );
 
       // TODO: consider using launchUrl here as well
       if (!await oui.viewFile(uri)) {
@@ -57,7 +59,10 @@ Future<void> viewFile({
         throw _RepoNotMounted();
       }
 
-      final url = Uri(scheme: 'file', path: '$mountPoint$path');
+      final url = Uri(
+        scheme: 'file',
+        path: path.devicePathRelativeTo(mountPoint),
+      );
 
       // Special non ASCII characters are encoded using Escape Encoding
       // https://datatracker.ietf.org/doc/html/rfc2396#section-2.4.1
@@ -114,7 +119,7 @@ Future<void> shareFile({
   try {
     if (Platform.isAndroid) {
       await oui.shareFile(
-        await Native.instance.getDocumentUri("${repo.name}$path"),
+        await Native.instance.getDocumentUri("${repo.name}${path.asString()}"),
       );
     } else if (Platform.isIOS || Platform.isMacOS) {
       final destinationPath = await stage.loading(

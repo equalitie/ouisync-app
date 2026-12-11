@@ -72,7 +72,7 @@ void main() {
       final mountRoot = await repoCubit.mountPoint;
       expect(mountRoot, isNotEmpty);
 
-      final mountPath = '$mountRoot$path';
+      final mountPath = path.devicePathRelativeTo(mountRoot!);
       final mountContent = await io.File(mountPath).readAsString();
 
       expect(mountContent, equals(content));
