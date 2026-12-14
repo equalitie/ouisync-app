@@ -58,10 +58,9 @@ class SessionCubit extends Cubit<SessionState> with CubitActions, AppLogger {
   Future<void>? _reconnecting;
 
   void _sessionObservationStart(Session session) {
-    _sessionObservation = _sessionConnector.observeSession(
-      session,
-      _onSessionError,
-    );
+    _sessionObservation = _sessionConnector
+        .serviceChanges(session)
+        .listen((_) {}, onError: _onSessionError);
   }
 
   Future<bool> _probeSession() async {
@@ -165,13 +164,9 @@ class SessionConnector with AppLogger {
     }
   }
 
-  StreamSubscription<void> observeSession(
-    Session session,
-    void Function(Object _) onError,
-  ) => session.rootStateMonitor
-      .child(MonitorId.expectUnique('Service'))
-      .changes
-      .listen((_) {}, onError: (Object o) => onError(o));
+  /// Changes of the service's state monitor. Used to detect losing the connection to the service.
+  Stream<void> serviceChanges(Session session) =>
+      session.rootStateMonitor.child(MonitorId.expectUnique('Service')).changes;
 
   /// Brings up [server] and a session created by [createSession]. On failure, everything opened so
   /// far is closed again before the error is rethrown.

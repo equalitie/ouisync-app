@@ -30,7 +30,7 @@ class _FakeSession implements native.Session {
   /// Whether the session answers liveness probes. Set to `false` before signalling a disconnect.
   bool responsive = true;
 
-  /// Emit an error here to simulate a disconnect.
+  /// Emit an error here, or close it, to simulate a disconnect.
   final disconnect = StreamController<void>.broadcast();
 
   @override
@@ -69,13 +69,8 @@ class _FakeConnector extends SessionConnector {
   }
 
   @override
-  StreamSubscription<void> observeSession(
-    native.Session session,
-    void Function(Object _) onError,
-  ) => (session as _FakeSession).disconnect.stream.listen(
-    (_) {},
-    onError: onError,
-  );
+  Stream<void> serviceChanges(native.Session session) =>
+      (session as _FakeSession).disconnect.stream;
 }
 
 /// Next state in which the reconnect has finished (the cubit is no longer `connecting`).
@@ -102,6 +97,31 @@ void main() {
     final next = _connected(cubit);
     session1.disconnect.addError('lost');
     final state = await next;
+
+    expect(state.server, same(server2));
+    expect(state.session, same(session2));
+    expect(state.generation, 1);
+    expect(session1.closed, isTrue);
+    expect(server1.stopped, isTrue);
+
+    await cubit.close();
+  });
+
+  // Losing the connection doesn't always produce an error. When the service closes it cleanly, the
+  // subscriptions just finish.
+  test('replaces the server and session when the connection closes', () async {
+    final server1 = _FakeServer();
+    final session1 = _FakeSession();
+    final server2 = _FakeServer();
+    final session2 = _FakeSession();
+
+    final connector = _FakeConnector(dirs, () async => (server2, session2));
+    final cubit = SessionCubit(server1, session1, connector);
+
+    session1.responsive = false;
+    final next = _connected(cubit);
+    await session1.disconnect.close();
+    final state = await next.timeout(Duration(seconds: 5));
 
     expect(state.server, same(server2));
     expect(state.session, same(session2));
