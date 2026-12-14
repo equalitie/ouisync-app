@@ -8,7 +8,7 @@ import 'package:ouisync_app/app/pages/main_page.dart';
 import 'package:ouisync_app/app/utils/stage.dart';
 import 'package:ouisync_app/app/utils/utils.dart' show CacheServers;
 import 'package:ouisync/ouisync.dart' show Repository;
-import 'package:ouisync_app/app/utils/repo_path.dart' as repo_path;
+import 'package:ouisync_app/app/utils/repo_path.dart';
 import 'package:ouisync_app/app/cubits/cubits.dart'
     show
         EntryBottomSheetCubit,
@@ -97,10 +97,10 @@ void main() {
     // Create files and add to root, folder
     {
       for (var i = 0; i < 8; i++) {
-        final path = i < 4 ? '/' : 'folder1';
+        final path = i < 4 ? RepoPath.root : RepoPath('folder1');
 
-        final filePath = repo_path.join(path, 'file$i.txt');
-        final file = await originRepo.createFile(filePath);
+        final filePath = path.join('file$i.txt');
+        final file = await originRepo.createFile(filePath.asString());
         await file.write(0, utf8.encode("123$i"));
         await file.close();
       }
@@ -114,12 +114,12 @@ void main() {
 
     // Prepare all the entries
     {
-      file0 = FileEntry(path: '/file0.txt', size: 0);
-      file1 = FileEntry(path: '/file1.txt', size: 0);
-      file2 = FileEntry(path: '/file2.txt', size: 0);
-      file3 = FileEntry(path: '/file3.txt', size: 0);
-      folder1 = DirectoryEntry(path: '/folder1');
-      folder1file7 = FileEntry(path: '/folder1/file7.txt', size: 0);
+      file0 = FileEntry(path: RepoPath('/file0.txt'), size: 0);
+      file1 = FileEntry(path: RepoPath('/file1.txt'), size: 0);
+      file2 = FileEntry(path: RepoPath('/file2.txt'), size: 0);
+      file3 = FileEntry(path: RepoPath('/file3.txt'), size: 0);
+      folder1 = DirectoryEntry(path: RepoPath('/folder1'));
+      folder1file7 = FileEntry(path: RepoPath('/folder1/file7.txt'), size: 0);
     }
 
     // Prepare expected contents
@@ -204,24 +204,24 @@ void main() {
         final result = await originRepoCubit.entrySelectionCubit.copyEntriesTo(
           stage: stage,
           destinationRepoCubit: destinationRepoCubit,
-          destinationPath: '/',
+          destinationPath: RepoPath('/'),
         );
         expect(result, equals(true));
 
         final destinationContents = await _getPathContents(
           destinationRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect all the contents copied to destination root
         expect(destinationContents, expectedAllContents);
 
         final originContents = await _getPathContents(
           originRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect all the original contents still in origin
         expect(originContents, expectedAllContents);
@@ -261,22 +261,22 @@ void main() {
         final result = await originRepoCubit.entrySelectionCubit.moveEntriesTo(
           stage: stage,
           destinationRepoCubit: destinationRepoCubit,
-          destinationPath: '/',
+          destinationPath: RepoPath('/'),
         );
         expect(result, equals(true));
 
         final destinationContents = await _getPathContents(
           destinationRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect all the contents moved to destination root
         expect(destinationContents, expectedAllContents);
 
         final originContents = await _getPathContents(
           originRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
         );
 
@@ -286,7 +286,7 @@ void main() {
 
       // Select all the entries in the destination
       {
-        await destinationRepoCubit.navigateTo('/');
+        await destinationRepoCubit.navigateTo(RepoPath('/'));
 
         await _selectEntries(destinationRepoCubit, [
           file0,
@@ -312,24 +312,24 @@ void main() {
             .copyEntriesTo(
               stage: stage,
               destinationRepoCubit: originRepoCubit,
-              destinationPath: '/',
+              destinationPath: RepoPath('/'),
             );
         expect(result, equals(true));
 
         final destinationContents = await _getPathContents(
           originRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect all the contents copied back to origin root
         expect(destinationContents, expectedAllContents);
 
         final originContents = await _getPathContents(
           destinationRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect all the original contents still in destination
         expect(originContents, expectedAllContents);
@@ -347,7 +347,7 @@ void main() {
 
       // Select just /folder1/file7.txt
       {
-        await originRepoCubit.navigateTo('/folder1');
+        await originRepoCubit.navigateTo(RepoPath('/folder1'));
         await _selectEntries(originRepoCubit, [folder1file7]);
 
         final selectedEntries = originRepoCubit.entrySelectionCubit.entries;
@@ -364,24 +364,24 @@ void main() {
         final result = await originRepoCubit.entrySelectionCubit.copyEntriesTo(
           stage: stage,
           destinationRepoCubit: destinationRepoCubit,
-          destinationPath: '/',
+          destinationPath: RepoPath('/'),
         );
         expect(result, equals(true));
 
         final destinationContents = await _getPathContents(
           destinationRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect only file7.txt copied to destination root
         expect(destinationContents, expectedFolder1File7Contents);
 
         final originContents = await _getPathContents(
           originRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect all the original contents still in origin
         expect(originContents, expectedAllContents);
@@ -399,7 +399,7 @@ void main() {
 
       // Select just /folder1/file7.txt
       {
-        await originRepoCubit.navigateTo('/folder1');
+        await originRepoCubit.navigateTo(RepoPath('/folder1'));
         await _selectEntries(originRepoCubit, [folder1file7]);
 
         final selectedEntries = originRepoCubit.entrySelectionCubit.entries;
@@ -416,24 +416,24 @@ void main() {
         final result = await originRepoCubit.entrySelectionCubit.moveEntriesTo(
           stage: stage,
           destinationRepoCubit: destinationRepoCubit,
-          destinationPath: '/',
+          destinationPath: RepoPath('/'),
         );
         expect(result, equals(true));
 
         final destinationContents = await _getPathContents(
           destinationRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect only file7.txt moved to destination root
         expect(destinationContents, expectedFolder1File7Contents);
 
         final originContents = await _getPathContents(
           originRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect only /folder1/file7.txt removed from origin contents
         expect(originContents, expectedFolder1File7OriginContents);
@@ -467,24 +467,24 @@ void main() {
         final result = await originRepoCubit.entrySelectionCubit.copyEntriesTo(
           stage: stage,
           destinationRepoCubit: destinationRepoCubit,
-          destinationPath: '/',
+          destinationPath: RepoPath('/'),
         );
         expect(result, equals(true));
 
         final destinationContents = await _getPathContents(
           destinationRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect /folder1 and its contents copied to destination root
         expect(destinationContents, expectedFolder1Contents);
 
         final originContents = await _getPathContents(
           originRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect all the original contents still in origin
         expect(originContents, expectedAllContents);
@@ -518,24 +518,24 @@ void main() {
         final result = await originRepoCubit.entrySelectionCubit.moveEntriesTo(
           stage: stage,
           destinationRepoCubit: destinationRepoCubit,
-          destinationPath: '/',
+          destinationPath: RepoPath('/'),
         );
         expect(result, equals(true));
 
         final destinationContents = await _getPathContents(
           destinationRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect only /folder1 and its contents moved to destination root
         expect(destinationContents, expectedFolder1Contents);
 
         final originContents = await _getPathContents(
           originRepoCubit,
-          '/',
+          RepoPath.root,
           <FileSystemEntry>[],
-        ).then((value) => value.map((e) => e.path).toList());
+        ).then((value) => value.map((e) => e.path.asString()).toList());
 
         // Expect only /folder1 and its contents removed from origin contents
         expect(originContents, expectedFolder1OriginContents);
@@ -558,7 +558,7 @@ Future<void> _selectEntries(
 
 Future<List<FileSystemEntry>> _getPathContents(
   RepoCubit cubit,
-  String path,
+  RepoPath path,
   List<FileSystemEntry> entries,
 ) async {
   final contents = await cubit.getFolderContents(path);

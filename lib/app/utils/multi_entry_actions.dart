@@ -8,6 +8,7 @@ import '../cubits/cubits.dart'
 import '../widgets/widgets.dart' show NegativeButton, PositiveButton;
 import 'dialogs.dart';
 import 'dirs.dart';
+import 'repo_path.dart';
 import 'stage.dart';
 
 class MultiEntryActions {
@@ -44,7 +45,6 @@ class MultiEntryActions {
 
   Future<bool> copyEntriesTo(RepoCubit currentRepoCubit) async {
     final currentPath = currentRepoCubit.currentFolder;
-    if (currentPath.isEmpty) return false;
 
     final canCopyOrMove = await _canCopyMoveToDestination(
       destinationRepoCubit: currentRepoCubit,
@@ -68,7 +68,6 @@ class MultiEntryActions {
 
   Future<bool> moveEntriesTo(RepoCubit currentRepoCubit) async {
     final currentPath = currentRepoCubit.currentFolder;
-    if (currentPath.isEmpty) return false;
 
     final canCopyOrMove = await _canCopyMoveToDestination(
       destinationRepoCubit: currentRepoCubit,
@@ -193,7 +192,7 @@ class MultiEntryActions {
   Future<bool> _canCopyMoveToDestination({
     required RepoCubit destinationRepoCubit,
     required EntrySelectionCubit entrySelectionCubit,
-    required String destinationPath,
+    required RepoPath destinationPath,
     required String errorAlertTitle,
   }) async {
     final result = entrySelectionCubit.validateDestination(

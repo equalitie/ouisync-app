@@ -4,6 +4,7 @@ import 'dart:io' as io;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ouisync_app/app/models/folder.dart';
+import 'package:ouisync_app/app/utils/repo_path.dart';
 import 'package:ouisync_app/app/utils/stage.dart';
 import 'package:ouisync_app/app/utils/utils.dart' show CacheServers;
 import 'package:ouisync/ouisync.dart' hide DirectoryEntry;
@@ -90,8 +91,8 @@ void main() {
   test('Only entries with the same parent are selected', () async {
     final repoInfoHash = await repo.getInfoHash();
 
-    final file1 = FileEntry(path: '/file1.txt', size: 0);
-    final file5 = FileEntry(path: '/folder1/file2.txt', size: 0);
+    final file1 = FileEntry(path: RepoPath('/file1.txt'), size: 0);
+    final file5 = FileEntry(path: RepoPath('/folder1/file2.txt'), size: 0);
 
     // Select file in folder1 & folder2, only select files in folder1
 
@@ -117,7 +118,7 @@ void main() {
   test('Select an entry before starting selection does nothing', () async {
     final repoInfoHash = await repo.getInfoHash();
 
-    final file1 = FileEntry(path: '/file1.txt', size: 0);
+    final file1 = FileEntry(path: RepoPath('/file1.txt'), size: 0);
 
     // Try to select entries without starting selection in the repoCubit
     // does not select any entry
@@ -140,8 +141,8 @@ void main() {
 
     fakeFilePickerPicksDirectory(downloadDir.path);
 
-    final file1 = FileEntry(path: '/file1.txt', size: 0);
-    final folder1 = DirectoryEntry(path: '/folder1');
+    final file1 = FileEntry(path: RepoPath('/file1.txt'), size: 0);
+    final folder1 = DirectoryEntry(path: RepoPath('/folder1'));
 
     await repoCubit.startEntriesSelection();
 

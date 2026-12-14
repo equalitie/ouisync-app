@@ -9,6 +9,7 @@ import 'package:ouisync_app/app/cubits/mount.dart';
 import 'package:ouisync_app/app/cubits/navigation.dart';
 import 'package:ouisync_app/app/cubits/repo.dart';
 import 'package:ouisync_app/app/utils/cache_servers.dart';
+import 'package:ouisync_app/app/utils/repo_path.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils.dart';
@@ -53,7 +54,7 @@ void main() {
   test(
     'read mounted file',
     () async {
-      final path = '/hello.txt';
+      final path = RepoPath('/hello.txt');
       final content = 'hello world';
       final contentBytes = utf8.encode(content);
 
@@ -71,7 +72,7 @@ void main() {
       final mountRoot = await repoCubit.mountPoint;
       expect(mountRoot, isNotEmpty);
 
-      final mountPath = '$mountRoot$path';
+      final mountPath = path.devicePathRelativeTo(mountRoot!);
       final mountContent = await io.File(mountPath).readAsString();
 
       expect(mountContent, equals(content));

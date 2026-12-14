@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../utils/extensions.dart';
 import '../widgets.dart';
 
 import '../../cubits/cubits.dart';
-import '../../utils/repo_path.dart' as repo_path;
-import '../../utils/strings.dart';
+import '../../utils/repo_path.dart';
 
 class FolderNavigationBar extends StatelessWidget {
   final RepoCubit _repo;
@@ -30,9 +30,8 @@ class FolderNavigationBar extends StatelessWidget {
     );
   }
 
-  Widget _currentLocationBar(BuildContext context, String path) {
-    final current = repo_path.basename(path);
-    String separator = Strings.root;
+  Widget _currentLocationBar(BuildContext context, RepoPath path) {
+    final current = path.name;
 
     final parentColor =
         context.theme.primaryTextTheme.titleMedium?.color ?? Colors.transparent;
@@ -40,7 +39,7 @@ class FolderNavigationBar extends StatelessWidget {
     return Row(
       children: [
         _navigation(path),
-        SizedBox(width: path == separator ? 5.0 : 0.0),
+        SizedBox(width: path.isRoot ? 5.0 : 0.0),
         Expanded(
           child: Padding(
             padding: EdgeInsets.only(left: 12.0, right: 12.0),
@@ -54,8 +53,8 @@ class FolderNavigationBar extends StatelessWidget {
     );
   }
 
-  GestureDetector _navigation(String path) {
-    final target = repo_path.dirname(path);
+  GestureDetector _navigation(RepoPath path) {
+    final target = path.parent;
 
     return GestureDetector(
       onTap: () {
@@ -64,7 +63,7 @@ class FolderNavigationBar extends StatelessWidget {
           _repo.navigateTo(parent);
         }
       },
-      child: path == Strings.root
+      child: path.isRoot
           ? const Icon(Icons.lock_rounded)
           : const Icon(Icons.arrow_back),
     );

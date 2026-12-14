@@ -8,7 +8,7 @@ import '../../generated/l10n.dart';
 import '../cubits/cubits.dart' show RepoCubit;
 import '../widgets/widgets.dart'
     show RenameOrReplaceResult, RenameOrReplaceEntryDialog;
-import 'repo_path.dart' as repo_path;
+import 'repo_path.dart';
 import 'stage.dart';
 import 'utils.dart' show AppLogger, disambiguateEntryName;
 
@@ -28,10 +28,7 @@ class SaveMedia with AppLogger {
 
   Future<void> save() async {
     final newFileName = p.basename(sourcePath);
-    final newFilePath = repo_path.join(
-      _repoCubit.state.currentFolder.path,
-      newFileName,
-    );
+    final newFilePath = _repoCubit.state.currentFolder.path.join(newFileName);
 
     final exist = await _repoCubit.entryExists(newFilePath);
     if (!exist) {
@@ -67,7 +64,7 @@ class SaveMedia with AppLogger {
 
   Future<void> _saveFile({
     required String devicePath,
-    required String toPath,
+    required RepoPath toPath,
     required String fileName,
   }) async {
     final file = io.File(devicePath);
@@ -83,7 +80,7 @@ class SaveMedia with AppLogger {
 
   Future<void> _replaceFile({
     required String devicePath,
-    required String toPath,
+    required RepoPath toPath,
   }) async {
     try {
       final file = io.File(devicePath);
@@ -102,7 +99,7 @@ class SaveMedia with AppLogger {
 
   Future<void> _renameAndSaveFile({
     required String devicePath,
-    required String toPath,
+    required RepoPath toPath,
     required String fileName,
   }) async {
     final newPath = await disambiguateEntryName(
