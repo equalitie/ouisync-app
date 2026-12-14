@@ -175,11 +175,15 @@ class SessionConnector with AppLogger {
 
   /// Brings up [server] and a session created by [createSession]. On failure, everything opened so
   /// far is closed again before the error is rethrown.
+  ///
+  /// Creating the session is retried for up to [connectTimeout] while the server isn't reachable
+  /// yet.
   @visibleForTesting
   Future<(Server, Session)> startServerAndSessionInternal({
     required Server server,
     required Future<Session> Function() createSession,
     required Future<void> Function(Session session) initNetwork,
+    Duration connectTimeout = const Duration(seconds: 30),
   }) async {
     try {
       await server.initLog();

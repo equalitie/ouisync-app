@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show SocketException;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ouisync/ouisync.dart' as native;
@@ -307,6 +308,52 @@ void main() {
         throwsA('create failed'),
       );
 
+      expect(server.stopped, isTrue);
+    });
+
+    test(
+      'retries creating the session while the server is not reachable',
+      () async {
+        final connector = SessionConnector(dirs);
+        final server = _FakeServer();
+        final session = _FakeSession();
+        var attempts = 0;
+
+        final (_, ss) = await connector.startServerAndSessionInternal(
+          server: server,
+          createSession: () async {
+            attempts++;
+            if (attempts < 3) throw SocketException('connection refused');
+            return session;
+          },
+          initNetwork: (_) async {},
+        );
+
+        expect(ss, same(session));
+        expect(attempts, 3);
+        expect(server.stopped, isFalse);
+      },
+    );
+
+    test('gives up creating the session after the connect timeout', () async {
+      final connector = SessionConnector(dirs);
+      final server = _FakeServer();
+      var attempts = 0;
+
+      await expectLater(
+        connector.startServerAndSessionInternal(
+          server: server,
+          createSession: () async {
+            attempts++;
+            throw SocketException('connection refused');
+          },
+          initNetwork: (_) async {},
+          connectTimeout: const Duration(milliseconds: 300),
+        ),
+        throwsA(isA<SocketException>()),
+      );
+
+      expect(attempts, greaterThan(1));
       expect(server.stopped, isTrue);
     });
 
