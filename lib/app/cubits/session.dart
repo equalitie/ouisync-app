@@ -60,7 +60,7 @@ class SessionCubit extends Cubit<SessionState> with CubitActions, AppLogger {
   void _sessionObservationStart(Session session) {
     _sessionObservation = _sessionConnector
         .serviceChanges(session)
-        .listen((_) {}, onError: _onSessionError);
+        .listen((_) {}, onError: _onSessionError, onDone: _onSessionDone);
   }
 
   Future<bool> _probeSession() async {
@@ -80,6 +80,11 @@ class SessionCubit extends Cubit<SessionState> with CubitActions, AppLogger {
   }
 
   void _onSessionError(Object e) {
+    unawaited(_reconnect());
+  }
+
+  // The connection to the service was closed without an error (e.g. the service shut down).
+  void _onSessionDone() {
     unawaited(_reconnect());
   }
 
