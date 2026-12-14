@@ -8,6 +8,7 @@ import '../../generated/l10n.dart';
 import '../cubits/cubits.dart' show RepoCubit;
 import '../widgets/widgets.dart'
     show RenameOrReplaceResult, RenameOrReplaceEntryDialog;
+import 'repo_path.dart' as repo_path;
 import 'stage.dart';
 import 'utils.dart' show AppLogger, disambiguateEntryName;
 
@@ -27,7 +28,7 @@ class SaveMedia with AppLogger {
 
   Future<void> save() async {
     final newFileName = p.basename(sourcePath);
-    final newFilePath = p.join(
+    final newFilePath = repo_path.join(
       _repoCubit.state.currentFolder.path,
       newFileName,
     );

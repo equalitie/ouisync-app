@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io' as io;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ouisync_app/app/models/folder.dart';
+import 'package:ouisync_app/app/utils/stage.dart';
 import 'package:ouisync_app/app/utils/utils.dart' show CacheServers;
-import 'package:ouisync/ouisync.dart';
+import 'package:ouisync/ouisync.dart' hide DirectoryEntry;
 import 'package:ouisync_app/app/cubits/cubits.dart'
     show
         EntryBottomSheetCubit,
@@ -12,8 +14,11 @@ import 'package:ouisync_app/app/cubits/cubits.dart'
         NavigationCubit,
         RepoCubit,
         MountCubit;
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fake_file_picker.dart';
 import '../utils.dart';
 
 void main() {
@@ -123,5 +128,38 @@ void main() {
 
     // Expect 0 selected
     expect(selectedEntries, hasLength(0));
+  });
+
+  test('Download selected entries into the picked directory', () async {
+    final repoInfoHash = await repo.getInfoHash();
+
+    final downloadDir = io.Directory(
+      p.join((await getTemporaryDirectory()).path, 'downloads'),
+    );
+    await downloadDir.create(recursive: true);
+
+    fakeFilePickerPicksDirectory(downloadDir.path);
+
+    final file1 = FileEntry(path: '/file1.txt', size: 0);
+    final folder1 = DirectoryEntry(path: '/folder1');
+
+    await repoCubit.startEntriesSelection();
+
+    repoCubit.entrySelectionCubit.selectEntry(repoInfoHash, file1);
+    repoCubit.entrySelectionCubit.selectEntry(repoInfoHash, folder1);
+
+    final result = await repoCubit.entrySelectionCubit.saveEntriesToDevice(
+      defaultDirectoryPath: downloadDir.path,
+      stage: Stage(),
+    );
+    expect(result, isTrue);
+
+    // Entries are placed inside the picked directory, not in the root of the
+    // filesystem.
+    final downloadedFile = io.File(p.join(downloadDir.path, 'file1.txt'));
+    expect(await downloadedFile.readAsString(), equals('123'));
+
+    final downloadedFolder = io.Directory(p.join(downloadDir.path, 'folder1'));
+    expect(await downloadedFolder.exists(), isTrue);
   });
 }

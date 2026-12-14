@@ -46,4 +46,5 @@ String join(
   part15,
   part16,
 );
+List<String> split(String path) => _context.split(path);
 String separator() => _context.separator;

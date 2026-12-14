@@ -20,6 +20,12 @@ void fakeFilePickerPicks(String filePath) {
   FilePickerPlatform.instance = _FakeFilePickerPlatform(filePath);
 }
 
+/// After calling this function the FilePicker will pick the directory specified
+/// by `dirPath` when asked for a directory.
+void fakeFilePickerPicksDirectory(String dirPath) {
+  FilePickerPlatform.instance = _FakeDirectoryPickerPlatform(dirPath);
+}
+
 /// Fake FilePicker instance that simulates picking the given file.
 class _FakeFilePickerPlatform extends FilePickerPlatform {
   _FakeFilePickerPlatform(this.pickedFile);
@@ -40,6 +46,23 @@ class _FakeFilePickerPlatform extends FilePickerPlatform {
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
   }) async => [_FakePlatformFile(pickedFile)];
+}
+
+/// Fake FilePicker instance that simulates picking the given directory.
+class _FakeDirectoryPickerPlatform extends FilePickerPlatform {
+  _FakeDirectoryPickerPlatform(this.pickedDirectory);
+
+  final String pickedDirectory;
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => pickedDirectory;
 }
 
 /// Picked file backed by a file on the local disk.

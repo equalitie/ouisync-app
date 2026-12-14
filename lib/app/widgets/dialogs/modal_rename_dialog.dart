@@ -5,6 +5,7 @@ import '../../../generated/l10n.dart';
 import '../../cubits/cubits.dart' show RepoCubit;
 import '../../utils/dialogs.dart';
 import '../../utils/platform/platform.dart' show PlatformValues;
+import '../../utils/repo_path.dart' as repo_path;
 import '../../utils/stage.dart';
 import '../../utils/utils.dart'
     show
@@ -219,7 +220,7 @@ class _RenameEntryState extends State<RenameEntry> with AppLogger {
     String parent,
     String newName,
   ) async {
-    final newPath = p.join(parent, newName);
+    final newPath = repo_path.join(parent, newName);
     final exist = await widget.repoCubit.entryExists(newPath);
     if (exist) {
       _errorMessage.value = S.current.messageEntryAlreadyExist(newName);

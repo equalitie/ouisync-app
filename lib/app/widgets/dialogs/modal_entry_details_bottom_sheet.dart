@@ -209,7 +209,7 @@ extension on _EntryDetailsState {
     await widget.stage.maybePop();
 
     final parent = p.dirname(entry.path);
-    final newEntryPath = p.join(parent, newName);
+    final newEntryPath = repo_path.join(parent, newName);
 
     await widget.repoCubit.moveEntry(
       source: entry.path,
