@@ -256,11 +256,8 @@ class _RustPanicDetectionRunner {
       // `_fail` ignores (`SessionCubit` reconnects and this runner is replaced along with the
       // session).
       //
-      // TODO: The ouisync Dart bindings never complete this stream when the session closes:
-      // `Client.close()` cancels its socket listener and closes the socket without closing the
-      // pending `subscribe()` sinks (only `_lose`, on losing the connection, does that). That is why
-      // this runner must be stopped explicitly (see `stop`) and why `onDone` below isn't reached on
-      // session close. Fix in the bindings: have `Client.close()` do the same cleanup as `_lose`.
+      // When the session is closed, the stream just ends (`onDone`). The runner is stopped
+      // explicitly anyway (see `stop`), when the cubit closes.
       _subscription = _serviceStateMonitor.changes.listen(
         (_) => unawaited(_check()),
         onError: (Object e) => _fail(e),
