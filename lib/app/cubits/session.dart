@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException, SocketException;
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -141,6 +142,8 @@ class SessionConnector with AppLogger {
 
   final Dirs _dirs;
   final Duration _shutdownTimeout = Duration(milliseconds: 100);
+  final Duration _minRetryDelay = Duration(milliseconds: 50);
+  final Duration _maxRetryDelay = Duration(seconds: 1);
 
   Future<(Server, Session)> startServerAndSession() =>
       startServerAndSessionInternal(
@@ -197,7 +200,7 @@ class SessionConnector with AppLogger {
     Session? session;
 
     try {
-      session = await createSession();
+      session = await _retryConnect<Session>(createSession, connectTimeout);
       await initNetwork(session);
       return (server, session);
     } catch (e, st) {
@@ -209,6 +212,34 @@ class SessionConnector with AppLogger {
 
       await _stopServerQuietly(server);
       rethrow;
+    }
+  }
+
+  // Calls [connect] until it succeeds or [timeout] passes, as long as it fails because the server
+  // isn't reachable (yet). Other errors are rethrown immediately.
+  Future<T> _retryConnect<T>(
+    Future<T> Function() connect,
+    Duration timeout,
+  ) async {
+    final stopwatch = Stopwatch()..start();
+    var delay = _minRetryDelay;
+
+    while (true) {
+      try {
+        return await connect();
+      } on SocketException {
+        // Connection refused or reset (e.g. the server is still starting or restarting).
+        if (stopwatch.elapsed >= timeout) rethrow;
+      } on FileSystemException {
+        // The endpoint file doesn't exist yet or can't be read.
+        if (stopwatch.elapsed >= timeout) rethrow;
+      } on FormatException {
+        // The endpoint file is being written.
+        if (stopwatch.elapsed >= timeout) rethrow;
+      }
+
+      await Future<void>.delayed(delay);
+      delay = delay * 2 < _maxRetryDelay ? delay * 2 : _maxRetryDelay;
     }
   }
 
