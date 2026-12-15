@@ -3,7 +3,8 @@
 appId: org.equalitie.ouisync
 ---
 - tapOn: "(?s)${NAME}(\\n.*)?"
+# Older versions say "folder" instead of "repository" for an empty repository root.
 - extendedWaitUntil:
-    visible: "(?i)this folder is empty"
+    visible: "(?i)this (folder|repository) is empty"
     timeout: 30000
 - back

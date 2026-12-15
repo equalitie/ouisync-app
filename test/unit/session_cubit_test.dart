@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show SocketException;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ouisync/ouisync.dart' as native;
@@ -30,7 +31,7 @@ class _FakeSession implements native.Session {
   /// Whether the session answers liveness probes. Set to `false` before signalling a disconnect.
   bool responsive = true;
 
-  /// Emit an error here to simulate a disconnect.
+  /// Emit an error here, or close it, to simulate a disconnect.
   final disconnect = StreamController<void>.broadcast();
 
   @override
@@ -69,13 +70,8 @@ class _FakeConnector extends SessionConnector {
   }
 
   @override
-  StreamSubscription<void> observeSession(
-    native.Session session,
-    void Function(Object _) onError,
-  ) => (session as _FakeSession).disconnect.stream.listen(
-    (_) {},
-    onError: onError,
-  );
+  Stream<void> serviceChanges(native.Session session) =>
+      (session as _FakeSession).disconnect.stream;
 }
 
 /// Next state in which the reconnect has finished (the cubit is no longer `connecting`).
@@ -102,6 +98,31 @@ void main() {
     final next = _connected(cubit);
     session1.disconnect.addError('lost');
     final state = await next;
+
+    expect(state.server, same(server2));
+    expect(state.session, same(session2));
+    expect(state.generation, 1);
+    expect(session1.closed, isTrue);
+    expect(server1.stopped, isTrue);
+
+    await cubit.close();
+  });
+
+  // Losing the connection doesn't always produce an error. When the service closes it cleanly, the
+  // subscriptions just finish.
+  test('replaces the server and session when the connection closes', () async {
+    final server1 = _FakeServer();
+    final session1 = _FakeSession();
+    final server2 = _FakeServer();
+    final session2 = _FakeSession();
+
+    final connector = _FakeConnector(dirs, () async => (server2, session2));
+    final cubit = SessionCubit(server1, session1, connector);
+
+    session1.responsive = false;
+    final next = _connected(cubit);
+    await session1.disconnect.close();
+    final state = await next.timeout(Duration(seconds: 5));
 
     expect(state.server, same(server2));
     expect(state.session, same(session2));
@@ -287,6 +308,52 @@ void main() {
         throwsA('create failed'),
       );
 
+      expect(server.stopped, isTrue);
+    });
+
+    test(
+      'retries creating the session while the server is not reachable',
+      () async {
+        final connector = SessionConnector(dirs);
+        final server = _FakeServer();
+        final session = _FakeSession();
+        var attempts = 0;
+
+        final (_, ss) = await connector.startServerAndSessionInternal(
+          server: server,
+          createSession: () async {
+            attempts++;
+            if (attempts < 3) throw SocketException('connection refused');
+            return session;
+          },
+          initNetwork: (_) async {},
+        );
+
+        expect(ss, same(session));
+        expect(attempts, 3);
+        expect(server.stopped, isFalse);
+      },
+    );
+
+    test('gives up creating the session after the connect timeout', () async {
+      final connector = SessionConnector(dirs);
+      final server = _FakeServer();
+      var attempts = 0;
+
+      await expectLater(
+        connector.startServerAndSessionInternal(
+          server: server,
+          createSession: () async {
+            attempts++;
+            throw SocketException('connection refused');
+          },
+          initNetwork: (_) async {},
+          connectTimeout: const Duration(milliseconds: 300),
+        ),
+        throwsA(isA<SocketException>()),
+      );
+
+      expect(attempts, greaterThan(1));
       expect(server.stopped, isTrue);
     });
 

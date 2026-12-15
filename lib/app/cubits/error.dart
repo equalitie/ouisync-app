@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform, SocketException;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
@@ -71,9 +70,10 @@ class ErrorLog with AppLogger {
 
     final defaultPlatformOnError = PlatformDispatcher.instance.onError;
     PlatformDispatcher.instance.onError = (exception, stack) {
-      if (_isSuspendedSocketError(exception)) {
-        // Same non-error as in the panic watcher: the client's pending futures fail when iOS
-        // invalidates the socket. Several can fail at once, so log each at WARN and mark the
+      if (_isConnectionLost(exception)) {
+        // Same non-error as in the panic watcher: when the connection to the service is lost, the
+        // client's pending requests and subscriptions fail. `SessionCubit` reconnects (showing the
+        // connecting screen meanwhile). Several can fail at once, so log each at WARN and mark the
         // exception handled so it isn't also logged as an unhandled error.
         loggy.warning('Connection lost: $exception');
         return true;
@@ -116,8 +116,9 @@ class ErrorCubit extends Cubit<ErrorCubitState> with CubitActions, AppLogger {
       super(ErrorCubitState(false)) {
     // NOTE: Depending on where a panic happens inside the Rust code, we either
     // can detect it through the state monitor, or the server/service closes
-    // the connection and we disconnect. The latter is caught by the
-    // `onError` handlers installed in `ErrorLog`.
+    // the connection and we disconnect. The latter is handled by
+    // `SessionCubit`, which shows the connecting screen and reconnects, so it's
+    // not reported here.
     _logSubscription = _log.stream.listen(
       (_) => emitUnlessClosed(ErrorCubitState(true)),
     );
@@ -172,14 +173,13 @@ class ErrorCubit extends Cubit<ErrorCubitState> with CubitActions, AppLogger {
   }
 }
 
-// iOS invalidates the loopback socket to the embedded server when the app is suspended, so the
-// watcher fails with a `SocketException` (e.g. EBADF) that is not a panic. Don't surface it as an
-// error, just let the probe restart the session if it really is dead.
-bool _isSuspendedSocketError(Object e) =>
-    Platform.isIOS && e is SocketException;
+// Losing the connection to the service (e.g. iOS invalidating the loopback socket to the embedded
+// server when the app is suspended) is not an error to report: `SessionCubit` detects it and
+// reconnects.
+bool _isConnectionLost(Object e) => e is native.ConnectionLost;
 
 void _reportPanicDetectionFailure(ErrorLog log, Loggy loggy, Object e) {
-  if (_isSuspendedSocketError(e)) {
+  if (_isConnectionLost(e)) {
     loggy.warning("Rust panic detection: connection lost: $e");
     return;
   }
@@ -252,15 +252,12 @@ class _RustPanicDetectionRunner {
       // Subscribe before the first load so a change landing in between isn't missed. An extra
       // load on an early event is harmless.
       //
-      // TODO: The ouisync Dart bindings never complete this stream when the session closes:
-      // `Client.close()` cancels its socket listener before closing the socket, so `_receiveDone`
-      // (the only place that closes the pending `subscribe()` sinks) never runs. That is why this
-      // runner must be stopped explicitly (see `stop`) and why `onDone` below isn't reached on
-      // session close. Fix in the bindings (Layer 2): have `Client.close()` (and probably
-      // `_disconnect()`) close the notification sinks and fail the pending responses, sharing the
-      // cleanup with `_receiveDone`. Afterwards decide what an unexpected `onDone` (connection lost
-      // while the service survives, e.g. after a listener rebind) should do here: probably
-      // re-subscribe with a delay, giving up on `StateError('client closed')`.
+      // When the connection to the service is lost, this stream fails with `ConnectionLost`, which
+      // `_fail` ignores (`SessionCubit` reconnects and this runner is replaced along with the
+      // session).
+      //
+      // When the session is closed, the stream just ends (`onDone`). The runner is stopped
+      // explicitly anyway (see `stop`), when the cubit closes.
       _subscription = _serviceStateMonitor.changes.listen(
         (_) => unawaited(_check()),
         onError: (Object e) => _fail(e),

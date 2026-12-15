@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException, SocketException;
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -58,10 +59,9 @@ class SessionCubit extends Cubit<SessionState> with CubitActions, AppLogger {
   Future<void>? _reconnecting;
 
   void _sessionObservationStart(Session session) {
-    _sessionObservation = _sessionConnector.observeSession(
-      session,
-      _onSessionError,
-    );
+    _sessionObservation = _sessionConnector
+        .serviceChanges(session)
+        .listen((_) {}, onError: _onSessionError, onDone: _onSessionDone);
   }
 
   Future<bool> _probeSession() async {
@@ -81,6 +81,11 @@ class SessionCubit extends Cubit<SessionState> with CubitActions, AppLogger {
   }
 
   void _onSessionError(Object e) {
+    unawaited(_reconnect());
+  }
+
+  // The connection to the service was closed without an error (e.g. the service shut down).
+  void _onSessionDone() {
     unawaited(_reconnect());
   }
 
@@ -137,6 +142,8 @@ class SessionConnector with AppLogger {
 
   final Dirs _dirs;
   final Duration _shutdownTimeout = Duration(milliseconds: 100);
+  final Duration _minRetryDelay = Duration(milliseconds: 50);
+  final Duration _maxRetryDelay = Duration(seconds: 1);
 
   Future<(Server, Session)> startServerAndSession() =>
       startServerAndSessionInternal(
@@ -165,21 +172,21 @@ class SessionConnector with AppLogger {
     }
   }
 
-  StreamSubscription<void> observeSession(
-    Session session,
-    void Function(Object _) onError,
-  ) => session.rootStateMonitor
-      .child(MonitorId.expectUnique('Service'))
-      .changes
-      .listen((_) {}, onError: (Object o) => onError(o));
+  /// Changes of the service's state monitor. Used to detect losing the connection to the service.
+  Stream<void> serviceChanges(Session session) =>
+      session.rootStateMonitor.child(MonitorId.expectUnique('Service')).changes;
 
   /// Brings up [server] and a session created by [createSession]. On failure, everything opened so
   /// far is closed again before the error is rethrown.
+  ///
+  /// Creating the session is retried for up to [connectTimeout] while the server isn't reachable
+  /// yet.
   @visibleForTesting
   Future<(Server, Session)> startServerAndSessionInternal({
     required Server server,
     required Future<Session> Function() createSession,
     required Future<void> Function(Session session) initNetwork,
+    Duration connectTimeout = const Duration(seconds: 30),
   }) async {
     try {
       await server.initLog();
@@ -193,7 +200,7 @@ class SessionConnector with AppLogger {
     Session? session;
 
     try {
-      session = await createSession();
+      session = await _retryConnect<Session>(createSession, connectTimeout);
       await initNetwork(session);
       return (server, session);
     } catch (e, st) {
@@ -205,6 +212,34 @@ class SessionConnector with AppLogger {
 
       await _stopServerQuietly(server);
       rethrow;
+    }
+  }
+
+  // Calls [connect] until it succeeds or [timeout] passes, as long as it fails because the server
+  // isn't reachable (yet). Other errors are rethrown immediately.
+  Future<T> _retryConnect<T>(
+    Future<T> Function() connect,
+    Duration timeout,
+  ) async {
+    final stopwatch = Stopwatch()..start();
+    var delay = _minRetryDelay;
+
+    while (true) {
+      try {
+        return await connect();
+      } on SocketException {
+        // Connection refused or reset (e.g. the server is still starting or restarting).
+        if (stopwatch.elapsed >= timeout) rethrow;
+      } on FileSystemException {
+        // The endpoint file doesn't exist yet or can't be read.
+        if (stopwatch.elapsed >= timeout) rethrow;
+      } on FormatException {
+        // The endpoint file is being written.
+        if (stopwatch.elapsed >= timeout) rethrow;
+      }
+
+      await Future<void>.delayed(delay);
+      delay = delay * 2 < _maxRetryDelay ? delay * 2 : _maxRetryDelay;
     }
   }
 
