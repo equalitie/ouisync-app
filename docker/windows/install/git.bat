@@ -1,7 +1,7 @@
 set TEMP_DIR=C:\Temp
 if not exist "%TEMP_DIR%" mkdir %TEMP_DIR%
 
-powershell -Command Invoke-WebRequest https://github.com/git-for-windows/git/releases/download/v2.55.0.windows.5/Git-2.55.0.5-64-bit.exe -OutFile %TEMP_DIR%/Git.exe
+powershell -Command Invoke-WebRequest https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe -OutFile %TEMP_DIR%/Git.exe
 if errorlevel 1 exit /b %errorlevel%
 
 rem Note that git-for-windows comes with Mingw64
