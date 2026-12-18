@@ -75,8 +75,8 @@ RUN cargo install --force cargo-sweep cargo-ndk
 
 # Install Maestro (UI test automation, used by the Android upgrade test in `test/upgrade`)
 # https://github.com/mobile-dev-inc/maestro/releases
-ARG MAESTRO_VERSION=2.12.1
-ARG MAESTRO_SHA256=54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7
+ARG MAESTRO_VERSION=2.14.0
+ARG MAESTRO_SHA256=8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
 RUN wget -q https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip -P /tmp && \
     echo "${MAESTRO_SHA256}  /tmp/maestro.zip" | sha256sum -c - && \
     unzip -q /tmp/maestro.zip -d /opt && \
