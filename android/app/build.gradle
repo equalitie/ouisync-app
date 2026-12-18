@@ -110,13 +110,13 @@ tasks.register("generateLauncherIcons", Exec) {
     }
 }
 
-afterEvaluate {
-    android.applicationVariants.each { variant ->
-        tasks.named("generate${variant.name.capitalize()}Assets") {
-            dependsOn "generateLauncherIcons"
-        }
-    }
+// The icons are written into `src/main/res`, so they must exist before any task that reads the
+// resources (including the easylauncher tasks) runs.
+tasks.named("preBuild") {
+    dependsOn "generateLauncherIcons"
+}
 
+afterEvaluate {
     // Flutter building will exit with an incomprehensive error if the flavor is not specified. So
     // we do our own check if the --flavor parameter was used and tell the user that it needs to be
     // set if it's not.
