@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ElevatedAsyncButton extends StatefulWidget {
   final Future<void> Function()? onPressed;

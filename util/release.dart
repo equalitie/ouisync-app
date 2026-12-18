@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:cryptography_plus/cryptography_plus.dart';
 import 'package:git/git.dart';
 import 'package:args/args.dart';
-import 'package:archive/archive_io.dart';
+import 'package:archive/archive_io.dart' hide Sha256;
 import 'package:async/async.dart';
 import 'package:date_format/date_format.dart';
 import 'package:github/github.dart';

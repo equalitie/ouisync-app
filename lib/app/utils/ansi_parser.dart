@@ -1,7 +1,7 @@
 // Simple parser for ANSI color sequences
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AnsiSpan {
   final String text;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../cubits/sort_list.dart';
 import '../../utils/dimensions.dart';

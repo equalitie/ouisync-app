@@ -1,5 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ouisync/ouisync.dart';
 import 'package:ouisync_app/app/cubits/lan_access.dart' show LanAccessCubit;
 import 'package:settings_ui/settings_ui.dart' as s;

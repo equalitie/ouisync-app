@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ouisync/ouisync.dart';
 import 'package:ouisync_app/app/cubits/lan_access.dart' show LanAccessCubit;
 import 'package:stream_transform/stream_transform.dart';

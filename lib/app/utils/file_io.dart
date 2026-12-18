@@ -218,6 +218,9 @@ class FileIO with AppLogger {
 
   Future<String?> _getDesktopPath(String parentPath, String? fileName) async {
     if ((fileName ?? '').isEmpty) {
+      // TODO: Switch to `pickDirectory()`, which returns a `Uri` instead of a path (only used on
+      // desktop here, where the path is readable).
+      // ignore: deprecated_member_use
       return await FilePicker.getDirectoryPath(initialDirectory: parentPath);
     } else {
       final uri = await FilePicker.saveFile(

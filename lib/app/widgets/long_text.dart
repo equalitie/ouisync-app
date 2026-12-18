@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Text that shows ellipsis on overflow but that has a tooltip with the full content.
 class LongText extends StatelessWidget {

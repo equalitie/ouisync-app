@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' hide showDialog;
-import 'package:flutter/material.dart' as flutter;
+import 'package:material_ui/material_ui.dart' hide showDialog;
+import 'package:material_ui/material_ui.dart' as flutter;
 
 /// Utility to navigate between pages, show/hide modal and non modal dialogs and notification
 /// messages.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ouisync_app/app/widgets/dialogs/modal_entry_actions_bottom_sheet.dart'
     show EntryActions;

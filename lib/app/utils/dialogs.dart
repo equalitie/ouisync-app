@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ouisync_app/app/utils/stage.dart';
 
 import '../../generated/l10n.dart';
